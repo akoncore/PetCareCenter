@@ -34,11 +34,47 @@ class ServiceSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class TransportInputSerializer(serializers.Serializer):
+    pickup_address = serializers.CharField(max_length=255, error_messages={
+        "required": "Pickup address is required.", "blank": "Pickup address is required.",
+    })
+    return_address = serializers.CharField(max_length=255, required=False)
+    contact_phone = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
+    handling_notes = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        attrs.setdefault("return_address", attrs["pickup_address"])
+        return attrs
+
+
 class AppointmentSerializer(serializers.ModelSerializer):
+    transport = TransportInputSerializer(required=False, write_only=True)
+    pet_name = serializers.CharField(source="pet.name", read_only=True)
+    service_name = serializers.CharField(source="service.name", read_only=True)
+    service_duration_minutes = serializers.IntegerField(source="service.duration_minutes", read_only=True)
+    clinic_name = serializers.CharField(source="clinic.name", read_only=True)
+    ends_at = serializers.SerializerMethodField()
+
+    def get_ends_at(self, obj):
+        return obj.starts_at + timedelta(minutes=obj.service.duration_minutes)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        transport = getattr(instance, "transport", None)
+        data["transport"] = None if transport is None else {
+            "id": transport.pk, "status": transport.status, "assigned_driver": transport.assigned_driver_id,
+            "pickup_address": transport.pickup_address,
+        }
+        user = self.context["request"].user
+        if user.is_superuser or instance.clinic_id in self.context.get("managed_clinics", ()):
+            data["owner_name"] = f"{instance.owner.first_name} {instance.owner.last_name}".strip()
+        return data
+
     class Meta:
         model = Appointment
         fields = ["id", "clinic", "owner", "pet", "service",
-                  "starts_at", "status", "created_at", "payment_status"]
+                  "starts_at", "status", "created_at", "payment_status", "transport",
+                  "pet_name", "service_name", "service_duration_minutes", "clinic_name", "ends_at"]
         read_only_fields = ["id", "owner", "status", "created_at", "payment_status"]
 
     def validate(self, attrs):
@@ -57,12 +93,16 @@ class AppointmentSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
+        transport = validated_data.pop("transport", None)
         validated_data["owner"] = self.context["request"].user
         try:
             with transaction.atomic():
                 clinic = Clinic.objects.select_for_update().get(pk=validated_data["clinic"].pk)
                 ensure_slot_available(clinic, validated_data["service"], validated_data["starts_at"])
-                return Appointment.objects.create(**validated_data)
+                appointment = Appointment.objects.create(**validated_data)
+                if transport is not None:
+                    TransportRequest.objects.create(appointment=appointment, **transport)
+                return appointment
         except IntegrityError:
             raise SlotConflict()
 

@@ -198,3 +198,11 @@ Choose `clinic` when more than one is managed; optional `date_from`, `date_to`
 The existing clinic dashboard remains available with pet/service names and
 `has_transport`. Overview joins related objects in one query rather than querying
 per appointment; queue excludes rejected/returned transport.
+
+### C7: Atomic booking with transport
+
+Appointment creation accepts optional nested `transport` with pickup/return address,
+contact phone and handling notes. Both objects commit together or neither exists.
+Responses include pet/service/clinic names, service duration, ends_at, payment status
+and a compact transport object (or null). Clinic personnel also receive owner_name.
+Related records are joined on lists; WebSocket signals remain after-commit only.

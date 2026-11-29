@@ -47,3 +47,28 @@ class AvailabilityTests(TestCase):
                      {'opening_hours': {'mon': [['09:00','12:00'],['11:00','13:00']]}}]:
             serializer = ClinicSerializer(self.clinic, data=data, partial=True)
             self.assertFalse(serializer.is_valid())
+
+    def test_atomic_nested_transport_and_rollback(self):
+        from unittest.mock import patch
+        from .models import TransportRequest
+        payload = self.payload(10)
+        payload["transport"] = {"pickup_address": "Example pickup"}
+        with patch("apps.booking.serializers.TransportRequest.objects.create", side_effect=RuntimeError("rollback")):
+            with self.assertRaises(RuntimeError):
+                self.client.post('/api/appointments/', payload, format='json')
+        self.assertEqual(Appointment.objects.count(), 0)
+        self.assertEqual(TransportRequest.objects.count(), 0)
+        response = self.client.post('/api/appointments/', payload, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['transport']['pickup_address'], 'Example pickup')
+        self.assertEqual(response.data['pet_name'], self.pet.name)
+        self.assertNotIn('owner_name', response.data)
+
+    def test_appointment_list_query_count_for_twenty_records(self):
+        Appointment.objects.bulk_create([
+            Appointment(owner=self.user, clinic=self.clinic, pet=self.pet, service=self.service,
+                        starts_at=timezone.now()+timedelta(days=2, hours=i)) for i in range(20)
+        ])
+        with self.assertNumQueries(2):
+            response = self.client.get('/api/appointments/')
+        self.assertEqual(len(response.data), 20)

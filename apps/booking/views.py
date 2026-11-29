@@ -59,6 +59,11 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     serializer_class = AppointmentSerializer
     http_method_names = ["get", "post", "head", "options"]
 
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["managed_clinics"] = set(managed_clinic_ids(self.request.user))
+        return context
+
     def get_queryset(self):
         user = self.request.user
         qs = visible_appointments(user)

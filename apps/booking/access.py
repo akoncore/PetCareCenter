@@ -6,7 +6,7 @@ from .models import Appointment, TransportRequest
 
 
 def visible_appointments(user):
-    qs = Appointment.objects.select_related("clinic", "pet", "service", "owner")
+    qs = Appointment.objects.select_related("clinic", "pet", "service", "owner", "transport")
     if not user or not user.is_authenticated or not user.is_active:
         return qs.none()
     if user.is_superuser:
