@@ -1,7 +1,7 @@
 from apps.pharmacy.models import Order
 from django.db import transaction
 from django.db.models import Q
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -18,7 +18,7 @@ from .serializers import PaymentSerializer, PaymentCreateSerializer, RefundReque
 from .services import create_payment, mark_paid, refund_payment, transition
 
 
-@extend_schema_view(create=extend_schema(request=PaymentCreateSerializer, responses={201: PaymentSerializer, 200: PaymentSerializer}))
+@extend_schema_view(create=extend_schema(request=PaymentCreateSerializer, description="Supply exactly one appointment or order.", parameters=[OpenApiParameter("Idempotency-Key", type=str, location=OpenApiParameter.HEADER, required=True)], responses={201: PaymentSerializer, 200: PaymentSerializer}))
 class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PaymentSerializer
     pagination_class = ApiPagination
@@ -84,7 +84,7 @@ class WebhookView(APIView):
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
-    @extend_schema(request=WebhookSerializer, responses=WebhookResponseSerializer)
+    @extend_schema(request=WebhookSerializer, responses=WebhookResponseSerializer, parameters=[OpenApiParameter("X-Payment-Signature", type=str, location=OpenApiParameter.HEADER, required=True)])
     def post(self, request, provider):
         get_provider(provider).verify_webhook(request.body, request.headers.get('X-Payment-Signature', ''))
         serializer = WebhookSerializer(data=request.data)

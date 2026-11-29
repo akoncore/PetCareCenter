@@ -11,6 +11,7 @@ python -m venv .venv
 # Windows: .venv\\Scripts\\activate
 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
+# Set DJANGO_DEBUG=1 for local development (PowerShell: $env:DJANGO_DEBUG="1")
 docker compose up -d --wait redis
 python manage.py migrate
 python manage.py runserver
@@ -393,3 +394,22 @@ on-site marking, signed webhook and refund rules. The reserved order UUID column
 is migrated to a real foreign key without dropping its values.
 `seed_demo` now also creates two products, stock and a mock pending invoice; reruns
 never replenish stock or change existing invoices.
+
+## Final verification and known limits
+
+C1-C18 are implemented in separate commits; see [implementation report](docs/IMPLEMENTATION.md).
+Each of booking, users, clinics, pets, payments, tracking and pharmacy has its own
+90% coverage gate. Tests use disposable Redis; restart/clear **only your dedicated
+test instance** between repeated suite runs so auth throttle counters do not persist.
+Browser CORS explicitly permits Idempotency-Key; OpenAPI/Postman include required
+payment/webhook headers. Postman public auth endpoints do not inherit a token.
+
+Remaining operational work: team PM/sponsor Change Request signatures, selecting
+and provisioning the Render account, durable photo storage, and merchant onboarding
+plus implementation/verification of the real provider scaffolds. No live service
+or real payment has been deployed/charged. Mock routes are estimates; optional
+automatic driver suggestions remain unimplemented. Frontend, teleconsultations,
+card storage/processing, social login, MFA and medical advice generation remain
+outside this backend delivery. SQLite race tests are skipped; PostgreSQL CI checks
+slot, payment and stock races. Real provider network failures need provider-specific
+idempotent reconciliation before enabling a production adapter.

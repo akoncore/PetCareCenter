@@ -1,3 +1,4 @@
+from corsheaders.defaults import default_headers
 import dj_database_url
 """
 Django settings for settings project.
@@ -120,6 +121,7 @@ CORS_ALLOWED_ORIGINS = [x.strip() for x in os.environ.get(
 CSRF_TRUSTED_ORIGINS = [x.strip() for x in os.environ.get(
     "CSRF_TRUSTED_ORIGINS", ",".join(CORS_ALLOWED_ORIGINS)
 ).split(",") if x.strip()]
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
 WEBSOCKET_ALLOWED_ORIGINS = CORS_ALLOWED_ORIGINS
 AUTH_LOGIN_RATE = os.environ.get("AUTH_LOGIN_RATE", "60/min")
 AUTH_REGISTER_RATE = os.environ.get("AUTH_REGISTER_RATE", "30/hour")

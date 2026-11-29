@@ -26,6 +26,8 @@ def example(spec, depth=0):
         return True
     if spec.get('type') in ('integer', 'number'):
         return spec.get('minimum', 1)
+    if spec.get('minLength'):
+        return 'ExamplePassword444!' if spec['minLength'] >= 8 else 'example'
     return {'date-time': '{{starts_at}}', 'date': '{{date}}', 'uuid': '{{pet_id}}',
             'email': '{{email}}'}.get(spec.get('format'), 'example')
 
@@ -37,13 +39,17 @@ for path, operations in schema['paths'].items():
             continue
         url = '{{base_url}}' + re.sub(r'\{([^}]+)\}', r'{{\1}}', path)
         request = {'method': method.upper(), 'url': url, 'header': []}
-        if operation.get('security') == []:
+        security = operation.get('security', schema.get('security', []))
+        if not security or {} in security:
             request['auth'] = {'type': 'noauth'}
         body = operation.get('requestBody', {}).get('content', {}).get('application/json')
         if body:
             request['header'].append({'key': 'Content-Type', 'value': 'application/json'})
             request['body'] = {'mode': 'raw', 'raw': json.dumps(example(body['schema']), indent=2),
                                'options': {'raw': {'language': 'json'}}}
+        for parameter in operation.get('parameters', []):
+            if parameter.get('in') == 'header':
+                request['header'].append({'key': parameter['name'], 'value': '{{' + parameter['name'].lower().replace('-', '_') + '}}'})
         params = [p for p in operation.get('parameters', []) if p.get('in') == 'query']
         if params:
             request['url'] = {'raw': url, 'host': ['{{base_url}}'],
@@ -55,7 +61,7 @@ collection = {
     'info': {'name': 'PetCareCenter API', 'schema': 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'},
     'auth': {'type': 'apikey', 'apikey': [{'key': 'key', 'value': 'Authorization', 'type': 'string'},
              {'key': 'value', 'value': 'Token {{token}}', 'type': 'string'}, {'key': 'in', 'value': 'header', 'type': 'string'}]},
-    'variable': [{'key': 'base_url', 'value': 'http://localhost:8000'}, {'key': 'token', 'value': ''}],
+    'variable': [{'key': 'base_url', 'value': 'http://localhost:8000'}, {'key': 'token', 'value': ''}, {'key': 'idempotency_key', 'value': ''}],
     'item': items,
 }
 (ROOT / 'docs/PetCareCenter.postman_collection.json').write_text(json.dumps(collection, indent=2) + '\n', encoding='utf-8')

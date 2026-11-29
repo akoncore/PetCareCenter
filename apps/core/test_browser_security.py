@@ -9,9 +9,10 @@ class BrowserSecurityTests(TestCase):
         client = APIClient()
         for origin in ['https://owner.example', 'https://other.example']:
             response = client.options('/api/auth/login/', HTTP_ORIGIN=origin,
-                HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST', HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,authorization')
+                HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST', HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,authorization,idempotency-key')
             if origin == 'https://owner.example':
                 self.assertEqual(response['Access-Control-Allow-Origin'], origin)
+                self.assertIn('idempotency-key', response['Access-Control-Allow-Headers'])
             else:
                 self.assertNotIn('Access-Control-Allow-Origin', response)
 

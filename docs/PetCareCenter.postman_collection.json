@@ -31,6 +31,10 @@
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "idempotency_key",
+      "value": ""
     }
   ],
   "item": [
@@ -191,9 +195,12 @@
             "value": "application/json"
           }
         ],
+        "auth": {
+          "type": "noauth"
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"example\"\n}",
+          "raw": "{\n  \"email\": \"example\",\n  \"password\": \"example\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -251,9 +258,12 @@
             "value": "application/json"
           }
         ],
+        "auth": {
+          "type": "noauth"
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"{{email}}\",\n  \"first_name\": \"example\",\n  \"last_name\": \"example\",\n  \"password\": \"example\"\n}",
+          "raw": "{\n  \"email\": \"example\",\n  \"first_name\": \"example\",\n  \"last_name\": \"example\",\n  \"password\": \"ExamplePassword444!\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -267,7 +277,10 @@
       "request": {
         "method": "GET",
         "url": "{{base_url}}/api/clinics/",
-        "header": []
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
       }
     },
     {
@@ -283,7 +296,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"example\",\n  \"email\": \"{{email}}\",\n  \"address\": \"example\",\n  \"city\": \"example\"\n}",
+          "raw": "{\n  \"name\": \"example\",\n  \"email\": \"example\",\n  \"address\": \"example\",\n  \"city\": \"example\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -297,7 +310,10 @@
       "request": {
         "method": "GET",
         "url": "{{base_url}}/api/clinics/{{id}}/",
-        "header": []
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
       }
     },
     {
@@ -411,7 +427,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"{{email}}\",\n  \"clinic\": 1,\n  \"role\": \"clinic_staff\"\n}",
+          "raw": "{\n  \"email\": \"example\",\n  \"clinic\": 1,\n  \"role\": \"clinic_staff\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -677,6 +693,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}"
           }
         ],
         "body": {
@@ -737,8 +757,15 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "X-Payment-Signature",
+            "value": "{{x_payment_signature}}"
           }
         ],
+        "auth": {
+          "type": "noauth"
+        },
         "body": {
           "mode": "raw",
           "raw": "{\n  \"event_id\": \"example\",\n  \"payment_id\": \"{{pet_id}}\",\n  \"status\": \"paid\",\n  \"amount\": \"example\",\n  \"currency\": \"example\"\n}",
@@ -1197,7 +1224,10 @@
             }
           ]
         },
-        "header": []
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
       }
     },
     {

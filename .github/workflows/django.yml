@@ -49,3 +49,7 @@ jobs:
       - run: coverage report --include="apps/payments/*" --fail-under=90
       - run: coverage report --include="apps/tracking/*" --fail-under=90
       - run: coverage report --include="apps/pharmacy/*" --fail-under=90
+      - run: coverage report --include="apps/booking/*" --fail-under=90
+      - run: coverage report --include="apps/users/*" --fail-under=90
+      - run: coverage report --include="apps/clinics/*" --fail-under=90
+      - run: coverage report --include="apps/pets/*" --fail-under=90

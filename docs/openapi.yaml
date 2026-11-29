@@ -2149,6 +2149,13 @@ paths:
           description: ''
     post:
       operationId: payments_create
+      description: Supply exactly one appointment or order.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
       tags:
       - payments
       requestBody:
@@ -2407,6 +2414,11 @@ paths:
     post:
       operationId: payments_webhook_create
       parameters:
+      - in: header
+        name: X-Payment-Signature
+        schema:
+          type: string
+        required: true
       - in: path
         name: provider
         schema:
