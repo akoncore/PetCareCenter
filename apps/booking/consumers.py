@@ -95,6 +95,24 @@ class BookingConsumer(AsyncJsonWebsocketConsumer):
             return
         await self.send_json({"type": "changed", "resource": self.resource, "id": self.resource_id})
 
+    @database_sync_to_async
+    def location_is_active(self):
+        from apps.tracking.services import ACTIVE_TRIP_STATES
+        from .models import TransportRequest
+        return self.resource == "transport" and TransportRequest.objects.filter(
+            pk=self.resource_id, status__in=ACTIVE_TRIP_STATES,
+        ).exists()
+
+    async def resource_location(self, event):
+        if not self.joined or self.closing:
+            return
+        denial = await self.access_denial()
+        if denial or not await self.location_is_active():
+            await self.close(code=denial or 4403)
+            return
+        await self.send_json({"type": "location", "id": self.resource_id,
+                              "lat": event["lat"], "lng": event["lng"]})
+
     async def close(self, code=None, reason=None):
         self.closing = True
         await super().close(code=code, reason=reason)

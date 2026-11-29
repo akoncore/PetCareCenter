@@ -9,7 +9,8 @@ class LegacyPaymentMigrationTests(TransactionTestCase):
     def test_existing_paid_visit_is_preserved(self):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
-        old = [(app, '0004_appointment_payment_status' if app == 'booking' else name) for app, name in latest]
+        old = [(app, name) for app, name in latest if app not in {'booking', 'payments', 'tracking', 'pharmacy'}]
+        old += [('booking', '0004_appointment_payment_status'), ('payments', '0001_initial')]
         try:
             executor.migrate(old)
             apps = executor.loader.project_state(old).apps

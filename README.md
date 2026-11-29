@@ -335,3 +335,30 @@ amount or cancels a pending payment, within the same transaction. No cancellatio
 fee is charged. Existing confirmed-transport cancellation restriction still applies.
 Order payments are connected in C18. Refund requests are explicit operations;
 clients must not automatically retry a successful partial refund.
+
+### C17 / Release 3: Trip locations and ETA
+
+`POST /api/transport/{id}/location/` accepts lat/lng, accuracy (metres), optional
+speed (m/s), only from the assigned active driver during confirmed/picked_up/at_clinic.
+Recorded timestamps are server-controlled; latitude/longitude ranges, finite speed
+and accuracy are validated. LOCATION_RATE defaults to 20/min per driver/trip.
+GET location and GET eta are visible only to the owner, clinic personnel or assigned
+active driver while the trip is active; returned/rejected trips deny location access.
+Existing foreign trips return 403. The last point is stored separately from history.
+`python manage.py purge_locations` removes points older than LOCATION_RETENTION_DAYS
+(default 30); run daily via the host scheduler. The command also removes stale latest
+points. No location is put in public clinic responses, shared catalogue cache or logs.
+
+Clinic latitude/longitude are optional write-only API fields; transport accepts
+pickup_latitude/pickup_longitude and return_latitude/return_longitude. MockGeocoder
+returns unknown rather than fabricating coordinates; clients may supply coordinates.
+MockRouter returns a straight-line estimate at 30 km/h, explicitly marked estimated;
+this is not a road route or live traffic prediction. OSRM/OpenRouteService scaffold
+fails closed until configured/implemented. Manual driver assignment remains required;
+the optional suggest-driver endpoint is not implemented.
+
+WebSocket transport subscribers receive `{type: "location", id, lat, lng}` after
+commit, with token/role and active-trip checks before each delivery. Logout, revoked
+membership and completed trips prevent subsequent coordinates being delivered.
+Geodata is personal; drivers send positions only during active trips. No third-party
+geocoding/routing requests or transfer of geodata occur with the default adapters.

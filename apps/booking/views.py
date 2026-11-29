@@ -1,3 +1,5 @@
+from apps.tracking.services import location, eta, LocationThrottle
+from apps.tracking.serializers import LocationSerializer, EtaSerializer
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from apps.core.contracts import CompleteRequest
 from .serializers import AppointmentResponseSerializer
@@ -185,6 +187,17 @@ class TransportViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         return filter_bookings(visible_transport(self.request.user), self.request.query_params, transport=True)
+
+    @extend_schema(methods=["GET"], responses=LocationSerializer)
+    @extend_schema(methods=["POST"], request=LocationSerializer, responses={201: LocationSerializer})
+    @action(detail=True, methods=["get", "post"], throttle_classes=[LocationThrottle])
+    def location(self, request, pk=None):
+        return location(request, pk)
+
+    @extend_schema(responses=EtaSerializer)
+    @action(detail=True, methods=["get"])
+    def eta(self, request, pk=None):
+        return eta(request, pk)
 
     @action(detail=True, methods=["post"])
     def advance(self, request, pk=None):

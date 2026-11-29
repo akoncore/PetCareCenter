@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'apps.clinics',
     'apps.booking',
     'apps.payments',
+    'apps.tracking',
     
     
 ]
@@ -219,3 +220,7 @@ PAYMENT_PROVIDER = os.environ.get("PAYMENT_PROVIDER", "mock")
 PAYMENT_WEBHOOK_SECRET = os.environ.get("PAYMENT_WEBHOOK_SECRET", "")
 HALYK_CLIENT_ID = os.environ.get("HALYK_CLIENT_ID", "")
 HALYK_CLIENT_SECRET = os.environ.get("HALYK_CLIENT_SECRET", "")
+
+LOCATION_RATE = os.environ.get("LOCATION_RATE", "20/min")
+LOCATION_RETENTION_DAYS = int(os.environ.get("LOCATION_RETENTION_DAYS", "30"))
+ROUTER_PROVIDER = os.environ.get("ROUTER_PROVIDER", "mock")

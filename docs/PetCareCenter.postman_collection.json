@@ -1022,6 +1022,44 @@
           }
         }
       }
+    },
+    {
+      "name": "transport_eta_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/transport/{{id}}/eta/",
+        "header": []
+      }
+    },
+    {
+      "name": "transport_location_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/transport/{{id}}/location/",
+        "header": []
+      }
+    },
+    {
+      "name": "transport_location_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/transport/{{id}}/location/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lat\": \"example\",\n  \"lng\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
     }
   ]
 }

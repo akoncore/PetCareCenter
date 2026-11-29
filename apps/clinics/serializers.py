@@ -5,6 +5,9 @@ from rest_framework import serializers
 from .models import Clinic, ClinicMembership
 
 class ClinicSerializer(serializers.ModelSerializer):
+    latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, allow_null=True, required=False, write_only=True)
+    longitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-180, max_value=180, allow_null=True, required=False, write_only=True)
+
     def validate_timezone(self, value):
         try:
             ZoneInfo(value)
@@ -38,7 +41,7 @@ class ClinicSerializer(serializers.ModelSerializer):
     class Meta:
         model = Clinic
         fields = ["id", "name", "email", "phone", "address", "city", "country",
-                  "description", "opening_hours", "timezone", "is_active", "created_at", "updated_at"]
+                  "description", "opening_hours", "timezone", "latitude", "longitude", "is_active", "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at"]
 
 class ClinicMembershipSerializer(serializers.ModelSerializer):

@@ -37,6 +37,11 @@ class ServiceSerializer(serializers.ModelSerializer):
 
 
 class TransportInputSerializer(serializers.Serializer):
+    pickup_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False, allow_null=True)
+    pickup_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-180, max_value=180, required=False, allow_null=True)
+    return_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False, allow_null=True)
+    return_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-180, max_value=180, required=False, allow_null=True)
+
     pickup_address = serializers.CharField(max_length=255, error_messages={
         "required": "Pickup address is required.", "blank": "Pickup address is required.",
     })
@@ -141,6 +146,11 @@ class TransportAdvanceSerializer(serializers.Serializer):
 
 
 class TransportSerializer(serializers.ModelSerializer):
+    pickup_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False, allow_null=True)
+    pickup_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-180, max_value=180, required=False, allow_null=True)
+    return_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False, allow_null=True)
+    return_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-180, max_value=180, required=False, allow_null=True)
+
     history = TransportEventSerializer(many=True, read_only=True)
     pickup_address = serializers.CharField(max_length=255, error_messages={
         "required": "Pickup address is required.", "blank": "Pickup address is required.",
@@ -169,6 +179,7 @@ class TransportSerializer(serializers.ModelSerializer):
             "id", "appointment", "pickup_address", "contact_phone",
             "handling_notes", "status", "assigned_driver", "updated_at",
             "return_address", "staff_notes", "rejection_reason", "history",
+            "pickup_latitude", "pickup_longitude", "return_latitude", "return_longitude",
         ]
         read_only_fields = ["id", "status", "assigned_driver", "updated_at", "staff_notes", "rejection_reason", "history"]
 
