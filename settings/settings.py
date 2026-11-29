@@ -140,8 +140,8 @@ AUTH_USER_MODEL = "users.CustomUser"
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {"default": dj_database_url.config(
-    default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), conn_max_age=0,
+DATABASES = {"default": dj_database_url.parse(
+    os.environ.get("DATABASE_URL") or "sqlite:///" + str(BASE_DIR / "db.sqlite3"), conn_max_age=0,
 )}
 
 

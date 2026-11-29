@@ -265,3 +265,5 @@ client IP via Redis, configured by AUTH_LOGIN_RATE (60/min) and AUTH_REGISTER_RA
 (30/hour). Exceeding a limit returns the standard 429 envelope and Retry-After.
 Configure proxy forwarding/trust at deployment so untrusted clients cannot choose
 arbitrary forwarded IPs. DRF cache-based throttling is best-effort under concurrency.
+
+DATABASE_URL unset **or empty** selects SQLite, including the SQLite CI matrix job.
