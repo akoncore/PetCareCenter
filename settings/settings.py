@@ -1,3 +1,5 @@
+from corsheaders.defaults import default_headers
+import dj_database_url
 """
 Django settings for settings project.
 
@@ -24,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "development-only-unsafe-key-change-me")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
 
@@ -33,6 +35,7 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,test
 
 INSTALLED_APPS = [
     'daphne',
+    'corsheaders',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -40,11 +43,15 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_spectacular',
     'rest_framework.authtoken',
     'apps.users',
     'apps.pets',
     'apps.clinics',
     'apps.booking',
+    'apps.payments',
+    'apps.tracking',
+    'apps.pharmacy',
     
     
 ]
@@ -52,6 +59,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'apps.core.middleware.RequestLoggingMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -106,9 +115,16 @@ CHANNEL_LAYERS = {
     },
 }
 # Exact browser origins, separate from HTTP ALLOWED_HOSTS. Use https:// in production.
-WEBSOCKET_ALLOWED_ORIGINS = os.environ.get(
-    "WEBSOCKET_ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"
-).split(",")
+CORS_ALLOWED_ORIGINS = [x.strip() for x in os.environ.get(
+    "CORS_ALLOWED_ORIGINS", os.environ.get("WEBSOCKET_ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
+).split(",") if x.strip()]
+CSRF_TRUSTED_ORIGINS = [x.strip() for x in os.environ.get(
+    "CSRF_TRUSTED_ORIGINS", ",".join(CORS_ALLOWED_ORIGINS)
+).split(",") if x.strip()]
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
+WEBSOCKET_ALLOWED_ORIGINS = CORS_ALLOWED_ORIGINS
+AUTH_LOGIN_RATE = os.environ.get("AUTH_LOGIN_RATE", "60/min")
+AUTH_REGISTER_RATE = os.environ.get("AUTH_REGISTER_RATE", "30/hour")
 WEBSOCKET_AUTH_TIMEOUT = 5
 DAPHNE_WEBSOCKET_MAX_MESSAGE_SIZE = 2048
 DAPHNE_WEBSOCKET_MAX_FRAME_SIZE = 2048
@@ -130,12 +146,10 @@ AUTH_USER_MODEL = "users.CustomUser"
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+DATABASES = {"default": dj_database_url.parse(
+    os.environ.get("DATABASE_URL") or "sqlite:///" + str(BASE_DIR / "db.sqlite3"), conn_max_age=0,
+)}
+
 
 
 # Password validation
@@ -173,6 +187,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 
 # Email
@@ -189,9 +208,22 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "apps.core.schema.ApiSchema",
+    "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.TokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }
+
+SPECTACULAR_SETTINGS = {"TITLE": "PetCareCenter API", "VERSION": "1.0.0", "COMPONENT_SPLIT_REQUEST": True, "ENUM_NAME_OVERRIDES": {"OrderStatusEnum": "apps.pharmacy.models.Order.Status", "PaymentStatusEnum": "apps.payments.models.Payment.Status", "WebhookStatusEnum": ["paid", "failed", "cancelled"], "AppointmentStatusEnum": "apps.booking.statuses.AppointmentStatus.choices", "TransportStatusEnum": "apps.booking.statuses.TransportStatus.choices"}}
+
+PAYMENT_PROVIDER = os.environ.get("PAYMENT_PROVIDER", "mock")
+PAYMENT_WEBHOOK_SECRET = os.environ.get("PAYMENT_WEBHOOK_SECRET", "")
+HALYK_CLIENT_ID = os.environ.get("HALYK_CLIENT_ID", "")
+HALYK_CLIENT_SECRET = os.environ.get("HALYK_CLIENT_SECRET", "")
+
+LOCATION_RATE = os.environ.get("LOCATION_RATE", "20/min")
+LOCATION_RETENTION_DAYS = int(os.environ.get("LOCATION_RETENTION_DAYS", "30"))
+ROUTER_PROVIDER = os.environ.get("ROUTER_PROVIDER", "mock")

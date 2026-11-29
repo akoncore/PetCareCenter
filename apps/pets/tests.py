@@ -34,5 +34,5 @@ class PetApiTests(TestCase):
 
     def test_other_owner_has_no_access(self):
         self.client.force_authenticate(self.other)
-        self.assertEqual(self.client.get(f"/api/pets/{self.pet.pk}/").status_code, 404)
-        self.assertEqual(self.client.patch(f"/api/pets/{self.pet.pk}/", {"notes": "hack"}).status_code, 404)
+        self.assertEqual(self.client.get(f"/api/pets/{self.pet.pk}/").status_code, 403)
+        self.assertEqual(self.client.patch(f"/api/pets/{self.pet.pk}/", {"notes": "hack"}).status_code, 403)

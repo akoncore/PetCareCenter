@@ -1,3 +1,8 @@
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
+from apps.core.contracts import LoginRequest, InvitationAcceptRequest, InvitationAcceptResponse
+from .throttles import LoginThrottle, RegisterThrottle
+from apps.core.pagination import ApiPagination
 import hashlib
 import secrets
 from datetime import timedelta
@@ -17,13 +22,18 @@ from .serializers import UserSerializer, RegistrationSerializer, InvitationSeria
 
 
 class RegisterView(generics.CreateAPIView):
+    throttle_classes = [RegisterThrottle]
     permission_classes = [permissions.AllowAny]
     serializer_class = RegistrationSerializer
 
 
 class LoginView(APIView):
+    throttle_classes = [LoginThrottle]
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(request=LoginRequest, responses=inline_serializer(name="LoginResponse", fields={
+        "token": serializers.CharField(), "user": UserSerializer(),
+    }))
     def post(self, request):
         email = request.data.get("email", "")
         password = request.data.get("password", "")
@@ -31,7 +41,7 @@ class LoginView(APIView):
             raise ValidationError("Email and password are required.")
         user = authenticate(request, username=email.strip().lower(), password=password)
         if user is None or not user.is_active:
-            return Response({"detail": "Invalid login credentials."}, status=400)
+            raise ValidationError("Invalid login credentials.")
         token, _ = Token.objects.get_or_create(user=user)
         return Response({"token": token.key, "user": UserSerializer(user).data})
 
@@ -39,6 +49,7 @@ class LoginView(APIView):
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(request=None, responses={204: None})
     def post(self, request):
         Token.objects.filter(user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -54,6 +65,7 @@ class MeView(generics.RetrieveUpdateAPIView):
 
 
 class InvitationViewSet(viewsets.ModelViewSet):
+    pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = InvitationSerializer
     http_method_names = ["get", "post", "head", "options"]
@@ -84,6 +96,7 @@ class InvitationViewSet(viewsets.ModelViewSet):
         result["invitation_token"] = raw_token
         return Response(result, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=InvitationAcceptRequest, responses=InvitationAcceptResponse)
     @action(detail=False, methods=["post"])
     def accept(self, request):
         token = request.data.get("token")

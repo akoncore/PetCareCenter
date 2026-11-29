@@ -185,3 +185,19 @@ class RealtimeTests(TransactionTestCase):
                 self.appointment.save()
         self.appointment.refresh_from_db()
         self.assertEqual(self.appointment.status, Appointment.Status.CANCELLED)
+
+    async def test_location_events_recheck_visibility_and_active_trip(self):
+        socket = self.socket("transport")
+        try:
+            await database_sync_to_async(TransportRequest.objects.filter(pk=self.transport.pk).update)(status=TransportRequest.Status.CONFIRMED)
+            await self.authenticate(socket, self.owner_token)
+            event = {"type": "resource.location", "lat": "43.0", "lng": "76.0"}
+            await get_channel_layer().group_send(f"transport.{self.transport.pk}", event)
+            self.assertEqual(await socket.receive_json_from(timeout=3), {
+                "type": "location", "id": self.transport.pk, "lat": "43.0", "lng": "76.0",
+            })
+            await database_sync_to_async(TransportRequest.objects.filter(pk=self.transport.pk).update)(status=TransportRequest.Status.RETURNED)
+            await get_channel_layer().group_send(f"transport.{self.transport.pk}", event)
+            self.assertEqual((await socket.receive_output(timeout=3))["code"], 4403)
+        finally:
+            await socket.disconnect()

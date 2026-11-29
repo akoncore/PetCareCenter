@@ -1,0 +1,7 @@
+[run]
+source = apps.booking,apps.users,apps.clinics,apps.pets,apps.payments,apps.tracking,apps.pharmacy
+omit = */migrations/*,*/test*.py
+
+[report]
+show_missing = True
+fail_under = 90

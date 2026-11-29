@@ -6,7 +6,7 @@ from .models import Appointment, TransportRequest
 
 
 def visible_appointments(user):
-    qs = Appointment.objects.select_related("clinic", "pet", "service", "owner")
+    qs = Appointment.objects.select_related("clinic", "pet", "service", "owner", "transport", "payment")
     if not user or not user.is_authenticated or not user.is_active:
         return qs.none()
     if user.is_superuser:
@@ -15,7 +15,7 @@ def visible_appointments(user):
 
 
 def visible_transport(user):
-    qs = TransportRequest.objects.select_related("appointment", "assigned_driver")
+    qs = TransportRequest.objects.select_related("appointment", "assigned_driver").prefetch_related("history")
     if not user or not user.is_authenticated or not user.is_active:
         return qs.none()
     if user.is_superuser:

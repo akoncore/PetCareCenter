@@ -1,3 +1,4 @@
+from django.db.models import DecimalField
 
 from django.conf import settings
 from django.db.models import (
@@ -53,6 +54,10 @@ class Clinic(Model):
         blank=True,
         verbose_name=_("Description"),
     )
+
+    latitude = DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    timezone = CharField(max_length=100, default="Asia/Almaty")
 
     opening_hours = JSONField(
         default=dict,

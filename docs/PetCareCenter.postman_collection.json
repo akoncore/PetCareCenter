@@ -1,0 +1,1583 @@
+{
+  "info": {
+    "name": "PetCareCenter API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "Authorization",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "Token {{token}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "idempotency_key",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "appointments_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/appointments/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "appointments"
+          ],
+          "query": [
+            {
+              "key": "clinic",
+              "value": "{{clinic}}",
+              "disabled": true
+            },
+            {
+              "key": "date_from",
+              "value": "{{date_from}}",
+              "disabled": true
+            },
+            {
+              "key": "date_to",
+              "value": "{{date_to}}",
+              "disabled": true
+            },
+            {
+              "key": "ordering",
+              "value": "{{ordering}}",
+              "disabled": true
+            },
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            },
+            {
+              "key": "pet",
+              "value": "{{pet}}",
+              "disabled": true
+            },
+            {
+              "key": "search",
+              "value": "{{search}}",
+              "disabled": true
+            },
+            {
+              "key": "status",
+              "value": "{{status}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "appointments_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/appointments/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"pet\": \"{{pet_id}}\",\n  \"service\": 1,\n  \"starts_at\": \"{{starts_at}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "appointments_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/appointments/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "appointments_cancel_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/appointments/{{id}}/cancel/",
+        "header": []
+      }
+    },
+    {
+      "name": "appointments_complete_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/appointments/{{id}}/complete/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "appointments_reschedule_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/appointments/{{id}}/reschedule/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"starts_at\": \"{{starts_at}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "auth_login_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/login/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"example\",\n  \"password\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "auth_logout_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/logout/",
+        "header": []
+      }
+    },
+    {
+      "name": "auth_me_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/auth/me/",
+        "header": []
+      }
+    },
+    {
+      "name": "auth_me_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/auth/me/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "auth_register_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/register/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"example\",\n  \"first_name\": \"example\",\n  \"last_name\": \"example\",\n  \"password\": \"ExamplePassword444!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "clinics_list",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/clinics/",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "clinics_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/clinics/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"example\",\n  \"email\": \"example\",\n  \"address\": \"example\",\n  \"city\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "clinics_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/clinics/{{id}}/",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "clinics_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/clinics/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "clinics_dashboard_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/clinics/{{id}}/dashboard/",
+        "header": []
+      }
+    },
+    {
+      "name": "clinics_drivers_list",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/clinics/{{id}}/drivers/",
+        "header": []
+      }
+    },
+    {
+      "name": "clinics_slots_retrieve",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/clinics/{{id}}/slots/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "clinics",
+            "{{id}}",
+            "slots"
+          ],
+          "query": [
+            {
+              "key": "date",
+              "value": "{{date}}",
+              "disabled": false
+            },
+            {
+              "key": "service",
+              "value": "{{service}}",
+              "disabled": false
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "invitations_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/invitations/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "invitations"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "invitations_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/invitations/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"example\",\n  \"clinic\": 1,\n  \"role\": \"clinic_staff\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "invitations_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/invitations/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "invitations_accept_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/invitations/accept/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "memberships_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/memberships/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "memberships"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "memberships_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/memberships/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "memberships_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/memberships/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "orders_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/orders/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "orders"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "orders_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"items\": [\n    {\n      \"product\": 1,\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "orders_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/orders/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "orders_cancel_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/{{id}}/cancel/",
+        "header": []
+      }
+    },
+    {
+      "name": "orders_confirm_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/{{id}}/confirm/",
+        "header": []
+      }
+    },
+    {
+      "name": "orders_pickup_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/{{id}}/pickup/",
+        "header": []
+      }
+    },
+    {
+      "name": "orders_ready_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/{{id}}/ready/",
+        "header": []
+      }
+    },
+    {
+      "name": "overview_retrieve",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/overview/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "overview"
+          ],
+          "query": [
+            {
+              "key": "clinic",
+              "value": "{{clinic}}",
+              "disabled": true
+            },
+            {
+              "key": "date_from",
+              "value": "{{date_from}}",
+              "disabled": true
+            },
+            {
+              "key": "date_to",
+              "value": "{{date_to}}",
+              "disabled": true
+            },
+            {
+              "key": "status",
+              "value": "{{status}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "payments_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/payments/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "payments"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "payments_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/payments/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "payments_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/payments/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "payments_mark_paid_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/payments/{{id}}/mark-paid/",
+        "header": []
+      }
+    },
+    {
+      "name": "payments_refund_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/payments/{{id}}/refund/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "payments_webhook_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/payments/webhook/{{provider}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Payment-Signature",
+            "value": "{{x_payment_signature}}"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"example\",\n  \"payment_id\": \"{{pet_id}}\",\n  \"status\": \"paid\",\n  \"amount\": \"example\",\n  \"currency\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pets_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/pets/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "pets"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "pets_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/pets/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"example\",\n  \"species\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pets_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/pets/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "pets_update",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/pets/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"example\",\n  \"species\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pets_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/pets/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pets_destroy",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/pets/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "prescriptions_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/prescriptions/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "prescriptions"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "prescriptions_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/prescriptions/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"pet\": \"{{pet_id}}\",\n  \"expires_at\": \"{{starts_at}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "prescriptions_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/prescriptions/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "product_categories_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/product-categories/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "product-categories"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "product_categories_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/product-categories/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "product_categories_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/product-categories/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "product_categories_update",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/product-categories/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "product_categories_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/product-categories/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "product_categories_destroy",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/product-categories/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "products_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/products/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "clinic",
+              "value": "{{clinic}}",
+              "disabled": true
+            },
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "products_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/products/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\",\n  \"sku\": \"example\",\n  \"price\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "products_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/products/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "products_update",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/products/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\",\n  \"sku\": \"example\",\n  \"price\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "products_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/products/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "products_destroy",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/products/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "reminders_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/reminders/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "reminders"
+          ],
+          "query": [
+            {
+              "key": "hours",
+              "value": "{{hours}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "schema_retrieve",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/schema/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "schema"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "{{format}}",
+              "disabled": true
+            },
+            {
+              "key": "lang",
+              "value": "{{lang}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "services_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/services/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "services"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "services_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/services/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "services_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/services/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "services_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/services/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "services_destroy",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/services/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "stock_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/stock/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "stock"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "stock_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/stock/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product\": 1,\n  \"quantity\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stock_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/stock/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "stock_update",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/stock/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product\": 1,\n  \"quantity\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stock_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/stock/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stock_destroy",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/stock/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "transport_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/transport/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "transport"
+          ],
+          "query": [
+            {
+              "key": "assigned_driver",
+              "value": "{{assigned_driver}}",
+              "disabled": true
+            },
+            {
+              "key": "clinic",
+              "value": "{{clinic}}",
+              "disabled": true
+            },
+            {
+              "key": "date_from",
+              "value": "{{date_from}}",
+              "disabled": true
+            },
+            {
+              "key": "date_to",
+              "value": "{{date_to}}",
+              "disabled": true
+            },
+            {
+              "key": "ordering",
+              "value": "{{ordering}}",
+              "disabled": true
+            },
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            },
+            {
+              "key": "status",
+              "value": "{{status}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "transport_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/transport/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"appointment\": 1,\n  \"pickup_address\": \"example\",\n  \"contact_phone\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "transport_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/transport/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "transport_advance_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/transport/{{id}}/advance/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"requested\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "transport_eta_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/transport/{{id}}/eta/",
+        "header": []
+      }
+    },
+    {
+      "name": "transport_location_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/transport/{{id}}/location/",
+        "header": []
+      }
+    },
+    {
+      "name": "transport_location_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/transport/{{id}}/location/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lat\": \"example\",\n  \"lng\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

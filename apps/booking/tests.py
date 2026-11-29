@@ -41,7 +41,7 @@ class BookingMvpTests(TestCase):
         other = self.client.post(
             "/api/appointments/", self.payload(self.slot + timedelta(minutes=15))
         )
-        self.assertEqual(other.status_code, 400)
+        self.assertEqual(other.status_code, 409)
 
     def test_booking_other_users_pet_is_rejected(self):
         self.client.force_authenticate(self.other)
@@ -79,20 +79,20 @@ class BookingMvpTests(TestCase):
         transport_id = created.data["id"]
         self.assertEqual(self.client.post(
             f"/api/transport/{transport_id}/advance/",
-            {"status": "confirmed", "assigned_driver": self.driver.pk}
+            {"status": TransportRequest.Status.CONFIRMED, "assigned_driver": self.driver.pk}
         ).status_code, 403)
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.post(
             f"/api/transport/{transport_id}/advance/",
-            {"status": "confirmed", "assigned_driver": self.driver.pk}
+            {"status": TransportRequest.Status.CONFIRMED, "assigned_driver": self.driver.pk}
         ).status_code, 200)
         self.client.force_authenticate(self.driver)
-        for state in ["picked_up", "at_clinic", "returning", "completed"]:
+        for state in [TransportRequest.Status.PICKED_UP, TransportRequest.Status.AT_CLINIC, TransportRequest.Status.RETURNED]:
             result = self.client.post(f"/api/transport/{transport_id}/advance/", {"status": state})
             self.assertEqual(result.status_code, 200, result.data)
         self.client.force_authenticate(self.owner)
         self.assertEqual(
-            self.client.get(f"/api/transport/{transport_id}/").data["status"], "completed"
+            self.client.get(f"/api/transport/{transport_id}/").data["status"], TransportRequest.Status.RETURNED
         )
         self.assertEqual(
             self.client.post(f"/api/appointments/{booking_id}/cancel/").status_code, 400

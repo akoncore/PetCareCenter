@@ -6,7 +6,21 @@ on:
 jobs:
   django:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
     services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: petcare
+          POSTGRES_PASSWORD: disposable-test-only
+          POSTGRES_DB: petcare
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U petcare"
+          --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
         image: redis:7.4-alpine
         ports:
@@ -17,6 +31,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
+      DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql://petcare:disposable-test-only@127.0.0.1:5432/petcare' || '' }}
       REDIS_URL: redis://127.0.0.1:6379/14
       CHANNEL_REDIS_URL: redis://127.0.0.1:6379/15
     steps:
@@ -28,4 +43,13 @@ jobs:
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
-      - run: python manage.py test apps.users apps.clinics apps.pets apps.booking apps.core
+      - run: coverage run manage.py test apps.users apps.clinics apps.pets apps.booking apps.core apps.payments apps.tracking apps.pharmacy
+      - run: coverage report --fail-under=90
+      - run: python manage.py spectacular --validate --fail-on-warn
+      - run: coverage report --include="apps/payments/*" --fail-under=90
+      - run: coverage report --include="apps/tracking/*" --fail-under=90
+      - run: coverage report --include="apps/pharmacy/*" --fail-under=90
+      - run: coverage report --include="apps/booking/*" --fail-under=90
+      - run: coverage report --include="apps/users/*" --fail-under=90
+      - run: coverage report --include="apps/clinics/*" --fail-under=90
+      - run: coverage report --include="apps/pets/*" --fail-under=90

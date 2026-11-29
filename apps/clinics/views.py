@@ -1,3 +1,9 @@
+from drf_spectacular.utils import extend_schema
+from apps.core.contracts import DriverSummary, SlotQuery, SlotResponse, DashboardResponse
+from apps.core.pagination import ApiPagination
+from rest_framework import serializers
+from rest_framework.generics import get_object_or_404
+from apps.booking.availability import day_slots
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import permissions, viewsets
@@ -52,6 +58,32 @@ class ClinicViewSet(viewsets.ModelViewSet):
             raise PermissionDenied("Clinic administrator role required.")
         serializer.save()
 
+    @extend_schema(responses=DriverSummary(many=True))
+    @action(detail=True, methods=["get"])
+    def drivers(self, request, pk=None):
+        clinic = self.get_object()
+        if not has_clinic_role(request.user, clinic.pk, CLINIC_MANAGERS):
+            raise PermissionDenied("Clinic staff required.")
+        memberships = ClinicMembership.objects.filter(
+            clinic=clinic, clinic__is_active=True, is_active=True,
+            role=ClinicMembership.Role.TRANSPORT, user__is_active=True,
+        ).select_related("user").order_by("user_id")
+        return Response([{"id": row.user_id, "first_name": row.user.first_name,
+                          "last_name": row.user.last_name} for row in memberships])
+
+    @extend_schema(parameters=[SlotQuery], responses=SlotResponse)
+    @action(detail=True, methods=["get"])
+    def slots(self, request, pk=None):
+        class Query(serializers.Serializer):
+            service = serializers.IntegerField(min_value=1)
+            date = serializers.DateField(input_formats=["%Y-%m-%d"])
+        query = Query(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        clinic = self.get_object()
+        service = get_object_or_404(Service, pk=query.validated_data["service"], clinic=clinic, is_active=True)
+        return Response(day_slots(clinic, service, query.validated_data["date"]))
+
+    @extend_schema(responses=DashboardResponse)
     @action(detail=True, methods=["get"])
     def dashboard(self, request, pk=None):
         clinic = self.get_object()
@@ -60,7 +92,7 @@ class ClinicViewSet(viewsets.ModelViewSet):
         upcoming = Appointment.objects.filter(
             clinic=clinic, status=Appointment.Status.BOOKED,
             starts_at__gte=timezone.now(),
-        ).order_by("starts_at")
+        ).select_related("pet", "service", "transport").order_by("starts_at")
         return Response({
             "clinic": clinic.pk,
             "active_services": Service.objects.filter(clinic=clinic, is_active=True).count(),
@@ -70,12 +102,14 @@ class ClinicViewSet(viewsets.ModelViewSet):
                 status=TransportRequest.Status.REQUESTED,
             ).count(),
             "next_appointments": [
-                {"id": a.pk, "pet": str(a.pet_id), "starts_at": a.starts_at.isoformat()}
+                {"id": a.pk, "pet": str(a.pet_id), "starts_at": a.starts_at.isoformat(),
+                 "pet_name": a.pet.name, "service_name": a.service.name, "has_transport": hasattr(a, "transport")}
                 for a in upcoming[:10]
             ],
         })
 
 class ClinicMembershipViewSet(viewsets.ReadOnlyModelViewSet):
+    pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = ClinicMembershipSerializer
     http_method_names = ["get", "patch", "head", "options"]
