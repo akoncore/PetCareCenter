@@ -232,3 +232,26 @@ Display priority is admin > staff > driver > owner; superusers display as admin.
 This display field grants no permissions and PATCH cannot change it.
 `GET /api/clinics/{id}/drivers/` is for that clinic's staff/admin, returning active
 drivers' id, first_name and last_name only (no email or phone).
+
+### C11: Render deployment and PostgreSQL
+
+1. Create a Render PostgreSQL database and Key Value instance in the same region.
+2. Create a Docker Web Service connected to this repository (Dockerfile below).
+3. Set DJANGO_SECRET_KEY (random secret), DJANGO_DEBUG=0, DJANGO_ALLOWED_HOSTS
+   (exact hostname), DATABASE_URL (internal PostgreSQL URL), REDIS_URL and
+   CHANNEL_REDIS_URL (internal Redis URLs, databases 0 and 1), and exact
+   WEBSOCKET_ALLOWED_ORIGINS. Environment files are not automatically loaded.
+4. Deploy. Startup runs migrate and collectstatic then Daphne on PORT (8000 default).
+5. Check `/health/live/` and `/health/ready/`; create the first superuser through
+   an authorized shell. Static admin assets are served by WhiteNoise.
+
+Local development defaults to SQLite and requires DJANGO_DEBUG=1 for development
+static/media serving. CI runs SQLite and PostgreSQL with disposable Redis.
+The PostgreSQL-only two-request race test is skipped on SQLite, whose locks do
+not provide equivalent guarantees. Do not point test runners at shared Redis.
+
+Free hosting is for a demonstration: [Render free-tier documentation](https://render.com/docs/free)
+states PostgreSQL expires after 30 days and the web filesystem is ephemeral.
+Uploaded pet photos therefore need durable object storage for a lasting deployment;
+this deployment configuration does not make local media durable. No live hosting
+resources are created by these repository changes.

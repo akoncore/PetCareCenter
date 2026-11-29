@@ -72,6 +72,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Appointment
+        validators = []  # Slot conflicts are checked under the clinic lock and return 409.
         fields = ["id", "clinic", "owner", "pet", "service",
                   "starts_at", "status", "created_at", "payment_status", "transport",
                   "pet_name", "service_name", "service_duration_minutes", "clinic_name", "ends_at"]
