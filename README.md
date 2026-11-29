@@ -293,3 +293,12 @@ role/owner boundaries, revoked roles and users, invalid transitions, rollback,
 query counts and real Redis WebSocket delivery. PostgreSQL additionally exercises
 concurrent reservation. This is line coverage, not a claim that every possible
 concurrent failure or branch has been exhaustively tested.
+
+### C15: Demo data
+
+Run `python manage.py seed_demo` with DJANGO_DEBUG=1 (or deliberately supply
+`--force`). It creates one clinic, admin/staff/driver, two owners with pets and
+four services with fictional contact details. Accounts are
+`admin|staff|driver|owner1|owner2@petcare.example`; initial demo password is
+`DemoOnly-2026!` or `--password <value>`. These are public demonstration credentials.
+Repeated runs do not duplicate records or reset existing passwords/roles.
