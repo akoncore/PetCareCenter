@@ -10,3 +10,4 @@ psycopg[binary]>=3.2,<4
 whitenoise>=6.9,<7
 django-cors-headers>=4.7,<5
 drf-spectacular>=0.28,<1
+coverage>=7.6,<8

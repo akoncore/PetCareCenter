@@ -43,5 +43,6 @@ jobs:
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
-      - run: python manage.py test apps.users apps.clinics apps.pets apps.booking apps.core
+      - run: coverage run manage.py test apps.users apps.clinics apps.pets apps.booking apps.core
+      - run: coverage report --fail-under=90
       - run: python manage.py spectacular --validate --fail-on-warn

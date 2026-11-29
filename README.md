@@ -282,3 +282,14 @@ python scripts/export_postman.py
 Import `docs/PetCareCenter.postman_collection.json`, set base_url/token and request
 variables (IDs, date, starts_at). Examples are templates, not production records.
 CI fails on OpenAPI warnings or validation errors.
+
+### C14: Acceptance tests and coverage
+
+CI enforces at least 90% executable-line coverage across booking, users, clinics
+and pets (tests and historical migrations excluded). Run `coverage run manage.py
+test apps.users apps.clinics apps.pets apps.booking apps.core`, then
+`coverage report --fail-under=90`. The suite covers the complete owner journey,
+role/owner boundaries, revoked roles and users, invalid transitions, rollback,
+query counts and real Redis WebSocket delivery. PostgreSQL additionally exercises
+concurrent reservation. This is line coverage, not a claim that every possible
+concurrent failure or branch has been exhaustively tested.

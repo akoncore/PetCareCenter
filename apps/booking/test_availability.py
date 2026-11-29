@@ -104,3 +104,30 @@ class AvailabilityTests(TestCase):
         other.save()
         self.assertEqual(self.client.get('/api/appointments/', {'search': 'missing'}).data['count'], 0)
         self.assertEqual(self.client.get('/api/appointments/', {'search': 'Luna'}).data['count'], 1)
+
+    def test_cancel_records_transport_rejection_and_disallows_repeat(self):
+        payload = self.payload(10)
+        payload['transport'] = {'pickup_address': 'Example'}
+        response = self.client.post('/api/appointments/', payload, format='json')
+        appointment_id = response.data['id']
+        cancelled = self.client.post(f'/api/appointments/{appointment_id}/cancel/')
+        self.assertEqual(cancelled.status_code, 200)
+        appointment = Appointment.objects.get(pk=appointment_id)
+        self.assertEqual(appointment.transport.history.count(), 1)
+        self.assertEqual(self.client.post(f'/api/appointments/{appointment_id}/cancel/').status_code, 400)
+        self.assertEqual(self.client.post(f'/api/appointments/{appointment_id}/reschedule/',
+                         {'starts_at': self.payload(12)['starts_at']}).status_code, 400)
+
+    def test_service_and_pet_lifecycle_permissions(self):
+        from apps.clinics.models import ClinicMembership
+        service_url = f'/api/services/{self.service.pk}/'
+        self.assertEqual(self.client.patch(service_url, {'name': 'Forbidden'}).status_code, 403)
+        self.assertEqual(self.client.delete(service_url).status_code, 403)
+        self.client.post('/api/appointments/', self.payload(10))
+        self.assertEqual(self.client.delete(f'/api/pets/{self.pet.pk}/').status_code, 400)
+        ClinicMembership.objects.create(clinic=self.clinic, user=self.user, role=ClinicMembership.Role.ADMIN)
+        self.assertEqual(self.client.patch(service_url, {'duration_minutes': 90}).status_code, 400)
+        self.assertEqual(self.client.patch(service_url, {'name': 'Renamed'}).status_code, 200)
+        self.assertEqual(self.client.delete(service_url).status_code, 204)
+        other_pet = self.client.post('/api/pets/', {'name': 'Rex', 'species': 'dog'}).data
+        self.assertEqual(self.client.delete(f"/api/pets/{other_pet['id']}/").status_code, 204)
