@@ -1,3 +1,4 @@
+from apps.core.pagination import ApiPagination
 import hashlib
 import secrets
 from datetime import timedelta
@@ -54,6 +55,7 @@ class MeView(generics.RetrieveUpdateAPIView):
 
 
 class InvitationViewSet(viewsets.ModelViewSet):
+    pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = InvitationSerializer
     http_method_names = ["get", "post", "head", "options"]

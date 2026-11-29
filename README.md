@@ -213,3 +213,14 @@ Related records are joined on lists; WebSocket signals remain after-commit only.
 appointments and confirmed pickups only. No email or SMS is sent. `hours` must be
 an integer from 1 to 8760. Pickup reminders use appointment time because the MVP
 has no separately scheduled pickup time; confirm exact pickup timing with staff.
+
+### C9: Lists and filters
+
+Appointments, transport, pets, services, memberships and invitations use
+`{count,next,previous,results}` pagination: page size 20, `page_size` 1–100.
+Clinic catalogue responses/cache are unchanged. Appointment filters: status,
+clinic, pet, date_from/date_to (inclusive UTC dates), search (pet name), ordering.
+Transport filters: status, clinic, assigned_driver, date_from/date_to, ordering.
+Ordering accepts id, status, starts_at and created_at (appointments) or updated_at
+(transport), comma-separated with optional `-` prefix. Invalid values return 400;
+filters apply after visibility restrictions, including for superusers.

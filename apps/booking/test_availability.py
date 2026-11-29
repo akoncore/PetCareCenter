@@ -69,9 +69,9 @@ class AvailabilityTests(TestCase):
             Appointment(owner=self.user, clinic=self.clinic, pet=self.pet, service=self.service,
                         starts_at=timezone.now()+timedelta(days=2, hours=i)) for i in range(20)
         ])
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             response = self.client.get('/api/appointments/')
-        self.assertEqual(len(response.data), 20)
+        self.assertEqual(len(response.data["results"]), 20)
 
     def test_reminders_are_owner_scoped_and_exclude_inactive_visits(self):
         from .models import TransportRequest
@@ -89,3 +89,18 @@ class AvailabilityTests(TestCase):
         appointment.save()
         self.assertEqual(self.client.get('/api/reminders/').data, [])
         self.assertEqual(self.client.get('/api/reminders/', {'hours': 'bad'}).status_code, 400)
+
+    def test_pagination_and_filters_are_validated_and_owner_scoped(self):
+        self.client.post('/api/appointments/', self.payload(10))
+        response = self.client.get('/api/appointments/', {'page_size': 1, 'search': 'Luna'})
+        self.assertEqual(response.data['count'], 1)
+        for params in [{'status': 'invalid'}, {'pet': 'bad'}, {'date_from': 'bad'},
+                       {'ordering': 'owner__email'}, {'page_size': 101}, {'page': 'bad'}]:
+            self.assertEqual(self.client.get('/api/appointments/', params).status_code, 400)
+        other = CustomUser.objects.create(email='filter@other.test')
+        self.client.force_authenticate(other)
+        self.assertEqual(self.client.get('/api/appointments/', {'clinic': self.clinic.pk}).data['count'], 0)
+        other.is_superuser = True
+        other.save()
+        self.assertEqual(self.client.get('/api/appointments/', {'search': 'missing'}).data['count'], 0)
+        self.assertEqual(self.client.get('/api/appointments/', {'search': 'Luna'}).data['count'], 1)

@@ -1,3 +1,5 @@
+from .filters import filter_bookings
+from apps.core.pagination import ApiPagination
 from apps.core.exceptions import SlotConflict
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -19,6 +21,7 @@ from .serializers import (
 
 
 class ServiceViewSet(viewsets.ModelViewSet):
+    pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = ServiceSerializer
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
@@ -55,6 +58,7 @@ class ServiceViewSet(viewsets.ModelViewSet):
 
 
 class AppointmentViewSet(viewsets.ModelViewSet):
+    pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = AppointmentSerializer
     http_method_names = ["get", "post", "head", "options"]
@@ -65,14 +69,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         return context
 
     def get_queryset(self):
-        user = self.request.user
-        qs = visible_appointments(user)
-        if user.is_superuser:
-            return qs
-        requested_status = self.request.query_params.get("status")
-        if requested_status in Appointment.Status.values:
-            return qs.filter(status=requested_status)
-        return qs
+        return filter_bookings(visible_appointments(self.request.user), self.request.query_params)
 
     @action(detail=True, methods=["post"])
     def reschedule(self, request, pk=None):
@@ -152,12 +149,13 @@ class AppointmentViewSet(viewsets.ModelViewSet):
 
 
 class TransportViewSet(viewsets.ModelViewSet):
+    pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = TransportSerializer
     http_method_names = ["get", "post", "head", "options"]
 
     def get_queryset(self):
-        return visible_transport(self.request.user)
+        return filter_bookings(visible_transport(self.request.user), self.request.query_params, transport=True)
 
     @action(detail=True, methods=["post"])
     def advance(self, request, pk=None):

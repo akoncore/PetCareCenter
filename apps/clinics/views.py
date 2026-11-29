@@ -1,3 +1,4 @@
+from apps.core.pagination import ApiPagination
 from rest_framework import serializers
 from rest_framework.generics import get_object_or_404
 from apps.booking.availability import day_slots
@@ -91,6 +92,7 @@ class ClinicViewSet(viewsets.ModelViewSet):
         })
 
 class ClinicMembershipViewSet(viewsets.ReadOnlyModelViewSet):
+    pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = ClinicMembershipSerializer
     http_method_names = ["get", "patch", "head", "options"]

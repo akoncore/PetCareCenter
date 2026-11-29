@@ -1,3 +1,4 @@
+from apps.core.pagination import ApiPagination
 from rest_framework.generics import get_object_or_404
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
@@ -8,6 +9,7 @@ from .models import Pet
 from .serializers import PetSerializer
 
 class PetViewSet(viewsets.ModelViewSet):
+    pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = PetSerializer
 
