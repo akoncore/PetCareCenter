@@ -10,7 +10,7 @@ from apps.clinics.models import ClinicMembership
 from apps.clinics.access import CLINIC_MANAGERS, has_clinic_role, managed_clinic_ids
 from apps.clinics.models import Clinic
 from .models import Service, Appointment, TransportRequest, TransportStatusEvent
-from .statuses import TRANSPORT_TRANSITIONS
+from .statuses import TRANSPORT_TRANSITIONS, OnSitePaymentStatus
 from .access import visible_appointments, visible_transport
 from .serializers import (
     ServiceSerializer, AppointmentSerializer, RescheduleSerializer,
@@ -130,13 +130,19 @@ class AppointmentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
-        item = self.get_object()
-        if not has_clinic_role(request.user, item.clinic_id, CLINIC_MANAGERS):
-            raise PermissionDenied("Clinic staff required.")
-        if item.status != Appointment.Status.BOOKED:
-            raise ValidationError("Appointment is not active.")
-        item.status = Appointment.Status.COMPLETED
-        item.save(update_fields=["status"])
+        with transaction.atomic():
+            item = self.get_object()
+            item = Appointment.objects.select_for_update().get(pk=item.pk)
+            if not has_clinic_role(request.user, item.clinic_id, CLINIC_MANAGERS):
+                raise PermissionDenied("Clinic staff required.")
+            if item.status != Appointment.Status.BOOKED:
+                raise ValidationError("Appointment is not active.")
+            payment_status = request.data.get("payment_status", item.payment_status)
+            if payment_status not in OnSitePaymentStatus.values:
+                raise ValidationError({"payment_status": "Invalid payment status."})
+            item.payment_status = payment_status
+            item.status = Appointment.Status.COMPLETED
+            item.save(update_fields=["status", "payment_status"])
         return Response(self.get_serializer(item).data)
 
 

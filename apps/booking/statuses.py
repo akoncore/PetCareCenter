@@ -23,3 +23,8 @@ TRANSPORT_TRANSITIONS = {
     TransportStatus.PICKED_UP: (TransportStatus.AT_CLINIC,),
     TransportStatus.AT_CLINIC: (TransportStatus.RETURNED,),
 }
+
+
+class OnSitePaymentStatus(models.TextChoices):
+    PENDING = "pending_on_site", "Pending On-Site Payment"
+    PAID = "paid_on_site", "Paid On-Site"

@@ -55,8 +55,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Appointment
         fields = ["id", "clinic", "owner", "pet", "service",
-                  "starts_at", "status", "created_at"]
-        read_only_fields = ["id", "owner", "status", "created_at"]
+                  "starts_at", "status", "created_at", "payment_status"]
+        read_only_fields = ["id", "owner", "status", "created_at", "payment_status"]
 
     def validate(self, attrs):
         clinic = attrs.get("clinic", getattr(self.instance, "clinic", None))

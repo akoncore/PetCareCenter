@@ -30,7 +30,7 @@ Bootstrap the first clinic and its administrator in Django Admin (or create a cl
 
 Authentication endpoints:
 - `POST /api/auth/register/`
-- `POST /api/auth/login/` Р Р†РІР‚В РІР‚в„ў `{"token":"..."}`
+- `POST /api/auth/login/` → `{"token":"..."}`
 - `POST /api/auth/logout/`
 - `GET/PATCH /api/auth/me/`
 
@@ -55,7 +55,7 @@ For authenticated requests: `Authorization: Token <token>`.
 | `/api/transport/` | GET, POST | View/request pickup and return |
 | `/api/transport/{id}/advance/` | POST | Approve/assign driver or update journey status |
 
-Transport status flow: `requested Р Р†РІР‚В РІР‚в„ў confirmed Р Р†РІР‚В РІР‚в„ў picked_up Р Р†РІР‚В РІР‚в„ў at_clinic Р Р†РІР‚В РІР‚в„ў returning Р Р†РІР‚В РІР‚в„ў completed` (or `requested Р Р†РІР‚В РІР‚в„ў rejected`).
+Transport status flow: `requested → confirmed → picked_up → at_clinic → returned` (or `requested → rejected`).
 
 ## Redis cache
 
@@ -135,7 +135,7 @@ Start Redis before running tests. The suite exercises actual Redis caching and c
 
 This repo provides the **backend REST API and Django Admin**, not a React frontend. The attached Word project brief additionally expects owner/clinic web interfaces; these remain future work. Driver schedule/capacity is coordinated manually, as in the MVP specification. For production, configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, HTTPS, a durable DB such as PostgreSQL, email delivery, file upload security and appropriate logging. SQLite cannot provide PostgreSQL row-lock guarantees for concurrent overlap checks.
 
-## Р В Р ВµРЎв‚¬Р ВµР Р…Р С‘РЎРЏ
+## Решения
 
 - C1: `apps/booking/statuses.py` is the canonical status dictionary. US-04
   РІР‚СљRequestedРІР‚Сњ creates an appointment as `booked`; clinic confirmation is not required.
@@ -170,3 +170,10 @@ note and timestamp in the same transaction. Cancelling an appointment also recor
 the automatic rejection of requested transport. Owners and clinic managers see
 staff notes/rejection reasons; drivers receive neither these fields nor audit
 notes/actors. Existing role and invitation rules remain unchanged.
+
+### C4: On-site payment
+
+Appointments expose read-only `payment_status` (default `pending_on_site`).
+Clinic staff/admin may supply `paid_on_site` to `complete`; owners cannot mark
+payments. Completion and payment marking are atomic. C16 will replace this interim
+field with a computed Payment-backed status.

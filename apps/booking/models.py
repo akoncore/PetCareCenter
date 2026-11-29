@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
-from .statuses import AppointmentStatus, TransportStatus
+from .statuses import AppointmentStatus, TransportStatus, OnSitePaymentStatus
 
 
 class Service(models.Model):
@@ -25,6 +25,7 @@ class Appointment(models.Model):
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="appointments")
     starts_at = models.DateTimeField()
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.BOOKED)
+    payment_status = models.CharField(max_length=20, choices=OnSitePaymentStatus.choices, default=OnSitePaymentStatus.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

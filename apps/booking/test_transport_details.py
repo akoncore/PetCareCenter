@@ -77,3 +77,13 @@ class TransportDetailsTests(TestCase):
         self.assertNotIn('rejection_reason', data)
         self.assertNotIn('note', data['history'][0])
         self.assertEqual(data['pickup_address'], 'Example 1')
+
+    def test_only_staff_can_mark_on_site_payment_at_completion(self):
+        from .statuses import OnSitePaymentStatus
+        url = f'/api/appointments/{self.appointment.pk}/complete/'
+        self.assertEqual(self.client.post(url, {'payment_status': OnSitePaymentStatus.PAID}).status_code, 403)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post(url, {'payment_status': 'invalid'}).status_code, 400)
+        response = self.client.post(url, {'payment_status': OnSitePaymentStatus.PAID})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['payment_status'], OnSitePaymentStatus.PAID)
