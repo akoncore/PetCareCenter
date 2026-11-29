@@ -25,7 +25,18 @@ class Appointment(models.Model):
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="appointments")
     starts_at = models.DateTimeField()
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.BOOKED)
-    payment_status = models.CharField(max_length=20, choices=OnSitePaymentStatus.choices, default=OnSitePaymentStatus.PENDING)
+    price_snapshot = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+
+    @property
+    def payment_status(self):
+        from apps.payments.models import Payment
+        payment = getattr(self, "payment", None)
+        if payment is None:
+            return OnSitePaymentStatus.PENDING
+        if payment.method == Payment.Method.ON_SITE and payment.status in (Payment.Status.PENDING, Payment.Status.PAID):
+            return OnSitePaymentStatus.PAID if payment.status == Payment.Status.PAID else OnSitePaymentStatus.PENDING
+        return payment.status
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

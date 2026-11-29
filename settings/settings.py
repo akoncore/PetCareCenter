@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'apps.pets',
     'apps.clinics',
     'apps.booking',
+    'apps.payments',
     
     
 ]
@@ -212,4 +213,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }
 
-SPECTACULAR_SETTINGS = {"TITLE": "PetCareCenter API", "VERSION": "1.0.0", "COMPONENT_SPLIT_REQUEST": True, "ENUM_NAME_OVERRIDES": {"AppointmentStatusEnum": "apps.booking.statuses.AppointmentStatus.choices", "TransportStatusEnum": "apps.booking.statuses.TransportStatus.choices"}}
+SPECTACULAR_SETTINGS = {"TITLE": "PetCareCenter API", "VERSION": "1.0.0", "COMPONENT_SPLIT_REQUEST": True, "ENUM_NAME_OVERRIDES": {"PaymentStatusEnum": "apps.payments.models.Payment.Status", "WebhookStatusEnum": ["paid", "failed", "cancelled"], "AppointmentStatusEnum": "apps.booking.statuses.AppointmentStatus.choices", "TransportStatusEnum": "apps.booking.statuses.TransportStatus.choices"}}
+
+PAYMENT_PROVIDER = os.environ.get("PAYMENT_PROVIDER", "mock")
+PAYMENT_WEBHOOK_SECRET = os.environ.get("PAYMENT_WEBHOOK_SECRET", "")
+HALYK_CLIENT_ID = os.environ.get("HALYK_CLIENT_ID", "")
+HALYK_CLIENT_SECRET = os.environ.get("HALYK_CLIENT_SECRET", "")

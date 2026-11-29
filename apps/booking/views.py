@@ -138,6 +138,8 @@ class AppointmentViewSet(viewsets.ModelViewSet):
                 item.transport.rejection_reason = "Appointment cancelled."
                 item.transport.status = TransportRequest.Status.REJECTED
                 item.transport.save(update_fields=["status", "updated_at", "rejection_reason"])
+            from apps.payments.services import cancel_payment
+            cancel_payment(item, request.user)
             item.status = Appointment.Status.CANCELLED
             item.save(update_fields=["status"])
         return Response(self.get_serializer(item).data)
@@ -151,12 +153,23 @@ class AppointmentViewSet(viewsets.ModelViewSet):
                 raise PermissionDenied("Clinic staff required.")
             if item.status != Appointment.Status.BOOKED:
                 raise ValidationError("Appointment is not active.")
-            payment_status = request.data.get("payment_status", item.payment_status)
-            if payment_status not in OnSitePaymentStatus.values:
+            payment_status = request.data.get("payment_status")
+            if payment_status is not None and payment_status not in OnSitePaymentStatus.values:
                 raise ValidationError({"payment_status": "Invalid payment status."})
-            item.payment_status = payment_status
+            if payment_status == OnSitePaymentStatus.PAID:
+                from apps.payments.models import Payment, PaymentEvent
+                from apps.payments.services import mark_paid
+                payment, created = Payment.objects.select_for_update().get_or_create(appointment=item, defaults={
+                    "owner": item.owner, "amount": item.price_snapshot,
+                    "idempotency_key": f"complete:{item.pk}",
+                })
+                if created:
+                    PaymentEvent.objects.create(payment=payment, to_status=payment.status, actor=request.user)
+                if payment.method != Payment.Method.ON_SITE:
+                    raise ValidationError("Online payment cannot be marked paid on site.")
+                mark_paid(payment, request.user)
             item.status = Appointment.Status.COMPLETED
-            item.save(update_fields=["status", "payment_status"])
+            item.save(update_fields=["status"])
         return Response(self.get_serializer(item).data)
 
 

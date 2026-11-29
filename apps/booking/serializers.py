@@ -56,6 +56,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
     service_duration_minutes = serializers.IntegerField(source="service.duration_minutes", read_only=True)
     clinic_name = serializers.CharField(source="clinic.name", read_only=True)
     ends_at = serializers.SerializerMethodField()
+    payment_status = serializers.CharField(read_only=True)
 
     def get_ends_at(self, obj) -> datetime:
         return obj.starts_at + timedelta(minutes=obj.service.duration_minutes)
@@ -102,6 +103,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             with transaction.atomic():
                 clinic = Clinic.objects.select_for_update().get(pk=validated_data["clinic"].pk)
                 ensure_slot_available(clinic, validated_data["service"], validated_data["starts_at"])
+                validated_data["price_snapshot"] = Service.objects.get(pk=validated_data["service"].pk).price
                 appointment = Appointment.objects.create(**validated_data)
                 if transport is not None:
                     TransportRequest.objects.create(appointment=appointment, **transport)

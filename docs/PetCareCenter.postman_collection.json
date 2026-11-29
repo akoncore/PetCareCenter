@@ -549,6 +549,117 @@
       }
     },
     {
+      "name": "payments_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/payments/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "payments"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "payments_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/payments/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"appointment\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "payments_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/payments/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "payments_mark_paid_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/payments/{{id}}/mark-paid/",
+        "header": []
+      }
+    },
+    {
+      "name": "payments_refund_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/payments/{{id}}/refund/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "payments_webhook_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/payments/webhook/{{provider}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"example\",\n  \"payment_id\": \"{{pet_id}}\",\n  \"status\": \"paid\",\n  \"amount\": \"example\",\n  \"currency\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "pets_list",
       "request": {
         "method": "GET",

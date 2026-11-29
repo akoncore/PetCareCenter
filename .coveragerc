@@ -1,5 +1,5 @@
 [run]
-source = apps.booking,apps.users,apps.clinics,apps.pets
+source = apps.booking,apps.users,apps.clinics,apps.pets,apps.payments
 omit = */migrations/*,*/test*.py
 
 [report]

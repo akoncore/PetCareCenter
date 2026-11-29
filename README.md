@@ -302,3 +302,36 @@ four services with fictional contact details. Accounts are
 `admin|staff|driver|owner1|owner2@petcare.example`; initial demo password is
 `DemoOnly-2026!` or `--password <value>`. These are public demonstration credentials.
 Repeated runs do not duplicate records or reset existing passwords/roles.
+
+### C16 / Release 3: Payments
+
+`POST /api/payments/` accepts appointment and method (on_site or online) with
+required `Idempotency-Key` (1–128 characters). Keys are scoped to owner; reuse for
+a different target/method returns 409. One invoice is allowed per appointment.
+`GET /api/payments/` lists own payments or payments of managed clinics;
+foreign direct access returns 403. Staff can POST `/{id}/mark-paid/` for on-site
+payments; clinic admins can POST `/{id}/refund/` with a Decimal amount. Partial
+refunds remain paid; full refunds become refunded. Refunds cannot exceed the
+remaining paid amount. Each status change has a PaymentEvent audit record.
+
+`POST /api/payments/webhook/<provider>/` is public without token authentication.
+Mock webhooks require X-Payment-Signature: hex HMAC-SHA256 of the exact JSON body
+with PAYMENT_WEBHOOK_SECRET. Body: event_id, payment_id, status (paid/failed/cancelled),
+amount, currency. Replays do not repeat state changes; amounts/currency must match.
+No card data is accepted, stored or logged; unsupported input fields are rejected.
+MockProvider performs no real charge and returns no external checkout URL. Real
+provider selection uses PAYMENT_PROVIDER; the disabled Halyk scaffold fails closed
+with 503 until implemented and merchant credentials are supplied via environment.
+Halyk ePay was selected as the Kazakhstan integration target because it publishes
+[hosted payment documentation](https://epayment.kz/en-US/docs). No live payment
+processing is enabled by this repository.
+
+Appointment price_snapshot freezes the price at booking. Migration preserves
+legacy paid_on_site invoices; historical prices unavailable before this change
+are initialized from the then-current service price. payment_status is now computed
+from Payment, retaining pending_on_site/paid_on_site labels for on-site payments.
+Permitted appointment cancellation automatically refunds the entire remaining paid
+amount or cancels a pending payment, within the same transaction. No cancellation
+fee is charged. Existing confirmed-transport cancellation restriction still applies.
+Order payments are connected in C18. Refund requests are explicit operations;
+clients must not automatically retry a successful partial refund.

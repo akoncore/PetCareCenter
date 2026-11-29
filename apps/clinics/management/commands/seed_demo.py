@@ -1,3 +1,5 @@
+from datetime import timedelta
+from django.utils import timezone
 from decimal import Decimal
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -45,4 +47,17 @@ class Command(BaseCommand):
                 Service.objects.get_or_create(clinic=clinic, name=name, defaults={
                     'duration_minutes': duration, 'price': Decimal(price),
                 })
+            from apps.booking.models import Appointment
+            from apps.payments.models import Payment, PaymentEvent
+            service = Service.objects.get(clinic=clinic, name="Checkup")
+            appointment, _ = Appointment.objects.get_or_create(
+                owner=users["owner1"], clinic=clinic, pet=Pet.objects.get(owner=users["owner1"], name="Luna"),
+                service=service, defaults={"starts_at": timezone.now()+timedelta(days=2), "price_snapshot": service.price},
+            )
+            payment, created = Payment.objects.get_or_create(appointment=appointment, defaults={
+                "owner": users["owner1"], "amount": appointment.price_snapshot,
+                "provider": "mock", "idempotency_key": "seed-demo",
+            })
+            if created:
+                PaymentEvent.objects.create(payment=payment, to_status=payment.status)
         self.stdout.write(self.style.SUCCESS('Demo clinic, 5 users, 2 pets and 4 services are ready.'))
