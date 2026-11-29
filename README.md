@@ -177,3 +177,14 @@ Appointments expose read-only `payment_status` (default `pending_on_site`).
 Clinic staff/admin may supply `paid_on_site` to `complete`; owners cannot mark
 payments. Completion and payment marking are atomic. C16 will replace this interim
 field with a computed Payment-backed status.
+
+### C5: Availability and clinic hours
+
+`GET /api/clinics/{id}/slots/?service=<id>&date=YYYY-MM-DD` returns date,
+IANA timezone and 30-minute candidate slots with availability. Past slots and
+visits outside opening hours are omitted; occupied candidates remain visible as
+`available=false`. Booking and rescheduling use the same availability function.
+`Clinic.timezone` defaults to `Asia/Almaty`; `opening_hours` uses weekday keys and
+sorted non-overlapping intervals such as `{"mon": [["09:00", "18:00"]]}`.
+Missing weekdays are closed. An empty object preserves unrestricted legacy hours.
+A visit may end exactly at closing; overnight opening intervals are not supported.

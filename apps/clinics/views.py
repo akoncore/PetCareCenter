@@ -1,3 +1,6 @@
+from rest_framework import serializers
+from rest_framework.generics import get_object_or_404
+from apps.booking.availability import day_slots
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import permissions, viewsets
@@ -51,6 +54,17 @@ class ClinicViewSet(viewsets.ModelViewSet):
         if not has_clinic_role(self.request.user, self.get_object().pk, [ClinicMembership.Role.ADMIN]):
             raise PermissionDenied("Clinic administrator role required.")
         serializer.save()
+
+    @action(detail=True, methods=["get"])
+    def slots(self, request, pk=None):
+        class Query(serializers.Serializer):
+            service = serializers.IntegerField(min_value=1)
+            date = serializers.DateField(input_formats=["%Y-%m-%d"])
+        query = Query(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        clinic = self.get_object()
+        service = get_object_or_404(Service, pk=query.validated_data["service"], clinic=clinic, is_active=True)
+        return Response(day_slots(clinic, service, query.validated_data["date"]))
 
     @action(detail=True, methods=["get"])
     def dashboard(self, request, pk=None):

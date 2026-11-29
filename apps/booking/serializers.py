@@ -1,3 +1,4 @@
+from .availability import ensure_slot_available
 from apps.core.exceptions import SlotConflict
 from datetime import timedelta
 from django.db import IntegrityError, transaction
@@ -31,24 +32,6 @@ class ServiceSerializer(serializers.ModelSerializer):
             ).exists():
                 raise serializers.ValidationError("Cannot change duration while active bookings exist.")
         return attrs
-
-
-def ensure_slot_available(clinic, service, start, exclude_id=None):
-    if start <= timezone.now():
-        raise serializers.ValidationError({"starts_at": "Choose a future slot."})
-    if service.duration_minutes < 1:
-        raise serializers.ValidationError({"service": "Invalid service duration."})
-    end = start + timedelta(minutes=service.duration_minutes)
-    existing = Appointment.objects.select_related("service").filter(
-        clinic=clinic, status=Appointment.Status.BOOKED, starts_at__lt=end,
-    )
-    if exclude_id is not None:
-        existing = existing.exclude(pk=exclude_id)
-    if any(
-        row.starts_at + timedelta(minutes=row.service.duration_minutes) > start
-        for row in existing
-    ):
-        raise SlotConflict()
 
 
 class AppointmentSerializer(serializers.ModelSerializer):

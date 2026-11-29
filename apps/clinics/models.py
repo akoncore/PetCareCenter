@@ -54,6 +54,8 @@ class Clinic(Model):
         verbose_name=_("Description"),
     )
 
+    timezone = CharField(max_length=100, default="Asia/Almaty")
+
     opening_hours = JSONField(
         default=dict,
         blank=True,
