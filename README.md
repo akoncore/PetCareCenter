@@ -30,7 +30,7 @@ Bootstrap the first clinic and its administrator in Django Admin (or create a cl
 
 Authentication endpoints:
 - `POST /api/auth/register/`
-- `POST /api/auth/login/` РІвЂ вЂ™ `{"token":"..."}`
+- `POST /api/auth/login/` Р Р†РІР‚В РІР‚в„ў `{"token":"..."}`
 - `POST /api/auth/logout/`
 - `GET/PATCH /api/auth/me/`
 
@@ -55,7 +55,7 @@ For authenticated requests: `Authorization: Token <token>`.
 | `/api/transport/` | GET, POST | View/request pickup and return |
 | `/api/transport/{id}/advance/` | POST | Approve/assign driver or update journey status |
 
-Transport status flow: `requested РІвЂ вЂ™ confirmed РІвЂ вЂ™ picked_up РІвЂ вЂ™ at_clinic РІвЂ вЂ™ returning РІвЂ вЂ™ completed` (or `requested РІвЂ вЂ™ rejected`).
+Transport status flow: `requested Р Р†РІР‚В РІР‚в„ў confirmed Р Р†РІР‚В РІР‚в„ў picked_up Р Р†РІР‚В РІР‚в„ў at_clinic Р Р†РІР‚В РІР‚в„ў returning Р Р†РІР‚В РІР‚в„ў completed` (or `requested Р Р†РІР‚В РІР‚в„ў rejected`).
 
 ## Redis cache
 
@@ -135,16 +135,16 @@ Start Redis before running tests. The suite exercises actual Redis caching and c
 
 This repo provides the **backend REST API and Django Admin**, not a React frontend. The attached Word project brief additionally expects owner/clinic web interfaces; these remain future work. Driver schedule/capacity is coordinated manually, as in the MVP specification. For production, configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, HTTPS, a durable DB such as PostgreSQL, email delivery, file upload security and appropriate logging. SQLite cannot provide PostgreSQL row-lock guarantees for concurrent overlap checks.
 
-## Р РµС€РµРЅРёСЏ
+## Р В Р ВµРЎв‚¬Р ВµР Р…Р С‘РЎРЏ
 
 - C1: `apps/booking/statuses.py` is the canonical status dictionary. US-04
-  вЂњRequestedвЂќ creates an appointment as `booked`; clinic confirmation is not required.
+  РІР‚СљRequestedРІР‚Сњ creates an appointment as `booked`; clinic confirmation is not required.
 - Transport ends at `returned`. Migration 0002 maps legacy `returning` to
   `at_clinic` and legacy `completed` to `returned`. Reversing maps `at_clinic`
   to `returning` and `returned` to `completed`; the former merges two historical
   states, so an exact restoration of their original distinction requires a backup.
 - Release 3 / Post-MVP payments, tracking and pharmacy are approved scope additions
-  (C16вЂ“C18). The team owns the formal PM/sponsor Change Request signatures.
+  (C16РІР‚вЂњC18). The team owns the formal PM/sponsor Change Request signatures.
 - C17's legacy `returning` reference means `at_clinic` after C1; it does not
   introduce an additional transport status.
 
@@ -159,3 +159,14 @@ remain restricted to the owner and authorized clinic personnel. Other resources
 retain 404 for inaccessible objects to avoid disclosing their existence.
 Historical migrations intentionally retain frozen status values, independently
 of the current status dictionary.
+
+### C3: Transport details and audit history
+
+`pickup_address` is required; omitted `return_address` defaults to pickup.
+Requests include `contact_phone`, `handling_notes` and read-only `history`.
+Staff `advance` accepts `staff_notes`; rejection requires `rejection_reason` and
+leaves the appointment booked. Each transition records actor, previous/new state,
+note and timestamp in the same transaction. Cancelling an appointment also records
+the automatic rejection of requested transport. Owners and clinic managers see
+staff notes/rejection reasons; drivers receive neither these fields nor audit
+notes/actors. Existing role and invitation rules remain unchanged.

@@ -9,12 +9,12 @@ from rest_framework.response import Response
 from apps.clinics.models import ClinicMembership
 from apps.clinics.access import CLINIC_MANAGERS, has_clinic_role, managed_clinic_ids
 from apps.clinics.models import Clinic
-from .models import Service, Appointment, TransportRequest
+from .models import Service, Appointment, TransportRequest, TransportStatusEvent
 from .statuses import TRANSPORT_TRANSITIONS
 from .access import visible_appointments, visible_transport
 from .serializers import (
     ServiceSerializer, AppointmentSerializer, RescheduleSerializer,
-    TransportSerializer, ensure_slot_available,
+    TransportSerializer, TransportAdvanceSerializer, ensure_slot_available,
 )
 
 
@@ -116,8 +116,14 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             ]:
                 raise ValidationError("Confirmed transport must be cancelled by coordination.")
             if hasattr(item, "transport") and item.transport.status == TransportRequest.Status.REQUESTED:
+                TransportStatusEvent.objects.create(
+                    transport=item.transport, from_status=item.transport.status,
+                    to_status=TransportRequest.Status.REJECTED, actor=request.user,
+                    note="Appointment cancelled.",
+                )
+                item.transport.rejection_reason = "Appointment cancelled."
                 item.transport.status = TransportRequest.Status.REJECTED
-                item.transport.save(update_fields=["status", "updated_at"])
+                item.transport.save(update_fields=["status", "updated_at", "rejection_reason"])
             item.status = Appointment.Status.CANCELLED
             item.save(update_fields=["status"])
         return Response(self.get_serializer(item).data)
@@ -144,6 +150,9 @@ class TransportViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def advance(self, request, pk=None):
+        serializer = TransportAdvanceSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
         with transaction.atomic():
             item = self.get_object()
             item = TransportRequest.objects.select_for_update().select_related(
@@ -155,14 +164,14 @@ class TransportViewSet(viewsets.ModelViewSet):
             driver = (item.assigned_driver_id == request.user.pk and
                       has_clinic_role(request.user, clinic.pk, [ClinicMembership.Role.TRANSPORT]))
             allowed = TRANSPORT_TRANSITIONS
-            next_status = request.data.get("status")
+            next_status = data["status"]
             if next_status not in allowed.get(item.status, ()):
                 raise ValidationError({"status": "Invalid transport status transition."})
             if item.status == TransportRequest.Status.REQUESTED:
                 if not (admin or staff):
                     raise PermissionDenied("Clinic staff approval required.")
                 if next_status == TransportRequest.Status.CONFIRMED:
-                    driver_id = request.data.get("assigned_driver")
+                    driver_id = data.get("assigned_driver")
                     if not driver_id or not ClinicMembership.objects.filter(
                         user_id=driver_id, user__is_active=True,
                         clinic=clinic, is_active=True,
@@ -174,6 +183,17 @@ class TransportViewSet(viewsets.ModelViewSet):
                 raise PermissionDenied("Assigned driver or clinic administrator required.")
             if item.appointment.status == Appointment.Status.CANCELLED:
                 raise ValidationError("Transport cannot proceed for a cancelled appointment.")
+            previous_status = item.status
+            if "staff_notes" in data:
+                if not (admin or staff):
+                    raise PermissionDenied("Only clinic personnel may edit staff notes.")
+                item.staff_notes = data["staff_notes"]
+            if next_status == TransportRequest.Status.REJECTED:
+                item.rejection_reason = data["rejection_reason"]
             item.status = next_status
             item.save()
+            TransportStatusEvent.objects.create(
+                transport=item, from_status=previous_status, to_status=next_status,
+                actor=request.user, note=data.get("rejection_reason") or data.get("staff_notes", ""),
+            )
         return Response(self.get_serializer(item).data)

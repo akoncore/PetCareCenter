@@ -4,9 +4,9 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 from apps.clinics.models import Clinic
-from apps.clinics.access import has_clinic_role
+from apps.clinics.access import has_clinic_role, CLINIC_MANAGERS
 from apps.clinics.models import ClinicMembership
-from .models import Service, Appointment, TransportRequest
+from .models import Service, Appointment, TransportRequest, TransportStatusEvent
 
 
 class ServiceSerializer(serializers.ModelSerializer):
@@ -93,14 +93,56 @@ class RescheduleSerializer(serializers.Serializer):
         return value
 
 
+class TransportEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TransportStatusEvent
+        fields = ["id", "from_status", "to_status", "actor", "note", "created_at"]
+        read_only_fields = fields
+
+
+class TransportAdvanceSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=TransportRequest.Status.choices)
+    assigned_driver = serializers.IntegerField(min_value=1, required=False)
+    staff_notes = serializers.CharField(required=False, allow_blank=True)
+    rejection_reason = serializers.CharField(required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        if attrs["status"] == TransportRequest.Status.REJECTED and not attrs.get("rejection_reason"):
+            raise serializers.ValidationError({"rejection_reason": "Rejection reason is required."})
+        return attrs
+
+
 class TransportSerializer(serializers.ModelSerializer):
+    history = TransportEventSerializer(many=True, read_only=True)
+    pickup_address = serializers.CharField(max_length=255, error_messages={
+        "required": "Pickup address is required.", "blank": "Pickup address is required.",
+    })
+
+    def validate(self, attrs):
+        attrs.setdefault("return_address", attrs.get("pickup_address", ""))
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        user = self.context["request"].user
+        if instance.appointment.owner_id != user.pk and not has_clinic_role(
+            user, instance.appointment.clinic_id, CLINIC_MANAGERS
+        ):
+            for field in ("staff_notes", "rejection_reason"):
+                data.pop(field, None)
+            for event in data["history"]:
+                event.pop("note", None)
+                event.pop("actor", None)
+        return data
+
     class Meta:
         model = TransportRequest
         fields = [
             "id", "appointment", "pickup_address", "contact_phone",
             "handling_notes", "status", "assigned_driver", "updated_at",
+            "return_address", "staff_notes", "rejection_reason", "history",
         ]
-        read_only_fields = ["id", "status", "assigned_driver", "updated_at"]
+        read_only_fields = ["id", "status", "assigned_driver", "updated_at", "staff_notes", "rejection_reason", "history"]
 
     def validate_appointment(self, appointment):
         if appointment.owner_id != self.context["request"].user.pk:

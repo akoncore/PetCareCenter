@@ -42,7 +42,7 @@ class TransportTransitionTests(TestCase):
                 with self.subTest(before=before, after=after):
                     TransportRequest.objects.filter(pk=self.transport.pk).update(status=before)
                     response = client.post(f"/api/transport/{self.transport.pk}/advance/", {
-                        "status": after, "assigned_driver": self.driver.pk,
+                        "status": after, "assigned_driver": self.driver.pk, "rejection_reason": "Unavailable",
                     })
                     accepted = (before, after) in permitted
                     self.assertEqual(response.status_code, 200 if accepted else 400, response.data)
