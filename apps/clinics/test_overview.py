@@ -40,3 +40,25 @@ class OverviewTests(TestCase):
             response = self.client.get('/api/overview/')
         self.assertEqual(len(response.data['appointments']), 20)
         self.assertEqual(response.data['counters']['total'], 20)
+
+    def test_me_role_and_driver_directory_permissions(self):
+        driver = CustomUser.objects.create(email='driver@directory.test', first_name='Driver')
+        membership = ClinicMembership.objects.create(user=driver, clinic=self.clinic, role=ClinicMembership.Role.TRANSPORT)
+        url = f'/api/clinics/{self.clinic.pk}/drivers/'
+        for user in [self.owner, driver]:
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_authenticate(self.user)
+        with self.assertNumQueries(3):
+            response = self.client.get(url)
+        self.assertEqual(response.data, [{'id': driver.pk, 'first_name': 'Driver', 'last_name': ''}])
+        me = self.client.get('/api/auth/me/').data
+        self.assertEqual(me['role'], 'staff')
+        self.assertEqual(len(me['memberships']), 1)
+        changed = self.client.patch('/api/auth/me/', {'role': 'admin'})
+        self.assertEqual(changed.data['role'], 'staff')
+        membership.is_active = False
+        membership.save()
+        self.assertEqual(self.client.get(url).data, [])
+        self.client.force_authenticate(driver)
+        self.assertEqual(self.client.get('/api/auth/me/').data['role'], 'owner')

@@ -224,3 +224,11 @@ Transport filters: status, clinic, assigned_driver, date_from/date_to, ordering.
 Ordering accepts id, status, starts_at and created_at (appointments) or updated_at
 (transport), comma-separated with optional `-` prefix. Invalid values return 400;
 filters apply after visibility restrictions, including for superusers.
+
+### C10: Account role and driver directory
+
+`/api/auth/me/` includes read-only active memberships of active clinics and role.
+Display priority is admin > staff > driver > owner; superusers display as admin.
+This display field grants no permissions and PATCH cannot change it.
+`GET /api/clinics/{id}/drivers/` is for that clinic's staff/admin, returning active
+drivers' id, first_name and last_name only (no email or phone).

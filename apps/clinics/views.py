@@ -57,6 +57,18 @@ class ClinicViewSet(viewsets.ModelViewSet):
         serializer.save()
 
     @action(detail=True, methods=["get"])
+    def drivers(self, request, pk=None):
+        clinic = self.get_object()
+        if not has_clinic_role(request.user, clinic.pk, CLINIC_MANAGERS):
+            raise PermissionDenied("Clinic staff required.")
+        memberships = ClinicMembership.objects.filter(
+            clinic=clinic, clinic__is_active=True, is_active=True,
+            role=ClinicMembership.Role.TRANSPORT, user__is_active=True,
+        ).select_related("user").order_by("user_id")
+        return Response([{"id": row.user_id, "first_name": row.user.first_name,
+                          "last_name": row.user.last_name} for row in memberships])
+
+    @action(detail=True, methods=["get"])
     def slots(self, request, pk=None):
         class Query(serializers.Serializer):
             service = serializers.IntegerField(min_value=1)

@@ -1,3 +1,4 @@
+from apps.clinics.models import ClinicMembership
 from django.db import IntegrityError, transaction
 from apps.core.exceptions import EmailExists
 from django.contrib.auth import get_user_model, password_validation
@@ -8,10 +9,32 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
+    memberships = serializers.SerializerMethodField()
+    role = serializers.SerializerMethodField()
+
+    def get_memberships(self, obj):
+        if not hasattr(self, "_membership_rows"):
+            self._membership_rows = list(obj.clinic_memberships.filter(
+                is_active=True, clinic__is_active=True,
+            ).select_related("clinic"))
+        return [{"clinic": row.clinic_id, "clinic_name": row.clinic.name, "role": row.role}
+                for row in self._membership_rows]
+
+    def get_role(self, obj):
+        if obj.is_superuser:
+            return "admin"
+        roles = {row["role"] for row in self.get_memberships(obj)}
+        for membership, role in [(ClinicMembership.Role.ADMIN, "admin"),
+                                 (ClinicMembership.Role.STAFF, "staff"),
+                                 (ClinicMembership.Role.TRANSPORT, "driver")]:
+            if membership in roles:
+                return role
+        return "owner"
+
     class Meta:
         model = User
         fields = ["id", "email", "first_name", "last_name", "avatar",
-                  "preferred_language", "timezone", "date_joined"]
+                  "preferred_language", "timezone", "date_joined", "memberships", "role"]
         read_only_fields = ["id", "email", "date_joined"]
 
 
