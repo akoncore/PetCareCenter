@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
-from django.utils import timezone
+from .statuses import AppointmentStatus, TransportStatus
 
 
 class Service(models.Model):
@@ -17,10 +17,7 @@ class Service(models.Model):
 
 
 class Appointment(models.Model):
-    class Status(models.TextChoices):
-        BOOKED = "booked", "Booked"
-        CANCELLED = "cancelled", "Cancelled"
-        COMPLETED = "completed", "Completed"
+    Status = AppointmentStatus
 
     clinic = models.ForeignKey("clinics.Clinic", on_delete=models.PROTECT, related_name="appointments")
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="appointments")
@@ -32,7 +29,7 @@ class Appointment(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["clinic", "starts_at"], condition=Q(status="booked"),
+            models.UniqueConstraint(fields=["clinic", "starts_at"], condition=Q(status=AppointmentStatus.BOOKED),
                                     name="unique_booked_clinic_start"),
         ]
 
@@ -41,14 +38,7 @@ class Appointment(models.Model):
 
 
 class TransportRequest(models.Model):
-    class Status(models.TextChoices):
-        REQUESTED = "requested", "Requested"
-        REJECTED = "rejected", "Rejected"
-        CONFIRMED = "confirmed", "Confirmed"
-        PICKED_UP = "picked_up", "Picked up"
-        AT_CLINIC = "at_clinic", "At clinic"
-        RETURNING = "returning", "Returning"
-        COMPLETED = "completed", "Completed"
+    Status = TransportStatus
 
     appointment = models.OneToOneField(Appointment, on_delete=models.CASCADE, related_name="transport")
     pickup_address = models.CharField(max_length=255)

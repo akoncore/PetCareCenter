@@ -30,7 +30,7 @@ Bootstrap the first clinic and its administrator in Django Admin (or create a cl
 
 Authentication endpoints:
 - `POST /api/auth/register/`
-- `POST /api/auth/login/` → `{"token":"..."}`
+- `POST /api/auth/login/` в†’ `{"token":"..."}`
 - `POST /api/auth/logout/`
 - `GET/PATCH /api/auth/me/`
 
@@ -55,7 +55,7 @@ For authenticated requests: `Authorization: Token <token>`.
 | `/api/transport/` | GET, POST | View/request pickup and return |
 | `/api/transport/{id}/advance/` | POST | Approve/assign driver or update journey status |
 
-Transport status flow: `requested → confirmed → picked_up → at_clinic → returning → completed` (or `requested → rejected`).
+Transport status flow: `requested в†’ confirmed в†’ picked_up в†’ at_clinic в†’ returning в†’ completed` (or `requested в†’ rejected`).
 
 ## Redis cache
 
@@ -134,3 +134,16 @@ python manage.py test apps.users apps.clinics apps.pets apps.booking apps.core
 Start Redis before running tests. The suite exercises actual Redis caching and channel delivery, transaction rollback/commit behavior, permission revocation, broker failure handling, HTTP logging and readiness. CI starts its own Redis service and uses Redis databases 14/15. Run tests only against a disposable development/test Redis instance.
 
 This repo provides the **backend REST API and Django Admin**, not a React frontend. The attached Word project brief additionally expects owner/clinic web interfaces; these remain future work. Driver schedule/capacity is coordinated manually, as in the MVP specification. For production, configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, HTTPS, a durable DB such as PostgreSQL, email delivery, file upload security and appropriate logging. SQLite cannot provide PostgreSQL row-lock guarantees for concurrent overlap checks.
+
+## Решения
+
+- C1: `apps/booking/statuses.py` is the canonical status dictionary. US-04
+  “Requested” creates an appointment as `booked`; clinic confirmation is not required.
+- Transport ends at `returned`. Migration 0002 maps legacy `returning` to
+  `at_clinic` and legacy `completed` to `returned`. Reversing maps `at_clinic`
+  to `returning` and `returned` to `completed`; the former merges two historical
+  states, so an exact restoration of their original distinction requires a backup.
+- Release 3 / Post-MVP payments, tracking and pharmacy are approved scope additions
+  (C16–C18). The team owns the formal PM/sponsor Change Request signatures.
+- C17's legacy `returning` reference means `at_clinic` after C1; it does not
+  introduce an additional transport status.

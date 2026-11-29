@@ -9,6 +9,7 @@ from apps.clinics.models import ClinicMembership
 from apps.clinics.access import CLINIC_MANAGERS, has_clinic_role, managed_clinic_ids
 from apps.clinics.models import Clinic
 from .models import Service, Appointment, TransportRequest
+from .statuses import TRANSPORT_TRANSITIONS
 from .access import visible_appointments, visible_transport
 from .serializers import (
     ServiceSerializer, AppointmentSerializer, RescheduleSerializer,
@@ -152,20 +153,14 @@ class TransportViewSet(viewsets.ModelViewSet):
             staff = has_clinic_role(request.user, clinic.pk, [ClinicMembership.Role.STAFF])
             driver = (item.assigned_driver_id == request.user.pk and
                       has_clinic_role(request.user, clinic.pk, [ClinicMembership.Role.TRANSPORT]))
-            allowed = {
-                "requested": ("confirmed", "rejected"),
-                "confirmed": ("picked_up",),
-                "picked_up": ("at_clinic",),
-                "at_clinic": ("returning",),
-                "returning": ("completed",),
-            }
+            allowed = TRANSPORT_TRANSITIONS
             next_status = request.data.get("status")
             if next_status not in allowed.get(item.status, ()):
                 raise ValidationError({"status": "Invalid transport status transition."})
-            if item.status == "requested":
+            if item.status == TransportRequest.Status.REQUESTED:
                 if not (admin or staff):
                     raise PermissionDenied("Clinic staff approval required.")
-                if next_status == "confirmed":
+                if next_status == TransportRequest.Status.CONFIRMED:
                     driver_id = request.data.get("assigned_driver")
                     if not driver_id or not ClinicMembership.objects.filter(
                         user_id=driver_id, user__is_active=True,
