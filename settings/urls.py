@@ -1,3 +1,4 @@
+from apps.booking.reminders import RemindersView
 from apps.clinics.overview import OverviewView
 from django.contrib import admin
 from django.urls import include, path
@@ -6,6 +7,7 @@ from django.conf.urls.static import static
 from apps.core.health import live, ready
 
 urlpatterns = [
+    path("api/reminders/", RemindersView.as_view(), name="reminders"),
     path("api/overview/", OverviewView.as_view(), name="overview"),
     path("health/live/", live),
     path("health/ready/", ready),

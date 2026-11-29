@@ -72,3 +72,20 @@ class AvailabilityTests(TestCase):
         with self.assertNumQueries(2):
             response = self.client.get('/api/appointments/')
         self.assertEqual(len(response.data), 20)
+
+    def test_reminders_are_owner_scoped_and_exclude_inactive_visits(self):
+        from .models import TransportRequest
+        response = self.client.post('/api/appointments/', self.payload(10))
+        appointment = Appointment.objects.get(pk=response.data['id'])
+        TransportRequest.objects.create(appointment=appointment, pickup_address='Example',
+                                        status=TransportRequest.Status.CONFIRMED)
+        response = self.client.get('/api/reminders/')
+        self.assertEqual([r['type'] for r in response.data], ['appointment', 'pickup'])
+        other = CustomUser.objects.create(email='other@reminders.test')
+        self.client.force_authenticate(other)
+        self.assertEqual(self.client.get('/api/reminders/').data, [])
+        self.client.force_authenticate(self.user)
+        appointment.status = Appointment.Status.CANCELLED
+        appointment.save()
+        self.assertEqual(self.client.get('/api/reminders/').data, [])
+        self.assertEqual(self.client.get('/api/reminders/', {'hours': 'bad'}).status_code, 400)

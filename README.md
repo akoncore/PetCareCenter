@@ -206,3 +206,10 @@ contact phone and handling notes. Both objects commit together or neither exists
 Responses include pet/service/clinic names, service duration, ends_at, payment status
 and a compact transport object (or null). Clinic personnel also receive owner_name.
 Related records are joined on lists; WebSocket signals remain after-commit only.
+
+### C8: In-app reminders
+
+`GET /api/reminders/?hours=72` returns the authenticated owner's upcoming booked
+appointments and confirmed pickups only. No email or SMS is sent. `hours` must be
+an integer from 1 to 8760. Pickup reminders use appointment time because the MVP
+has no separately scheduled pickup time; confirm exact pickup timing with staff.
