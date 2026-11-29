@@ -255,3 +255,13 @@ states PostgreSQL expires after 30 days and the web filesystem is ephemeral.
 Uploaded pet photos therefore need durable object storage for a lasting deployment;
 this deployment configuration does not make local media durable. No live hosting
 resources are created by these repository changes.
+
+### C12: Browser origins and auth rate limits
+
+CORS_ALLOWED_ORIGINS and CSRF_TRUSTED_ORIGINS accept comma-separated exact origins,
+never `*`. WebSocket uses the CORS origin list; legacy WEBSOCKET_ALLOWED_ORIGINS is
+a fallback only when CORS_ALLOWED_ORIGINS is unset. Login/register throttle by
+client IP via Redis, configured by AUTH_LOGIN_RATE (60/min) and AUTH_REGISTER_RATE
+(30/hour). Exceeding a limit returns the standard 429 envelope and Retry-After.
+Configure proxy forwarding/trust at deployment so untrusted clients cannot choose
+arbitrary forwarded IPs. DRF cache-based throttling is best-effort under concurrency.

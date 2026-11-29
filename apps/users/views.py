@@ -1,3 +1,4 @@
+from .throttles import LoginThrottle, RegisterThrottle
 from apps.core.pagination import ApiPagination
 import hashlib
 import secrets
@@ -18,11 +19,13 @@ from .serializers import UserSerializer, RegistrationSerializer, InvitationSeria
 
 
 class RegisterView(generics.CreateAPIView):
+    throttle_classes = [RegisterThrottle]
     permission_classes = [permissions.AllowAny]
     serializer_class = RegistrationSerializer
 
 
 class LoginView(APIView):
+    throttle_classes = [LoginThrottle]
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):

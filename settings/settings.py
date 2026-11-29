@@ -34,6 +34,7 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,test
 
 INSTALLED_APPS = [
     'daphne',
+    'corsheaders',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -53,6 +54,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'apps.core.middleware.RequestLoggingMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -108,9 +110,15 @@ CHANNEL_LAYERS = {
     },
 }
 # Exact browser origins, separate from HTTP ALLOWED_HOSTS. Use https:// in production.
-WEBSOCKET_ALLOWED_ORIGINS = os.environ.get(
-    "WEBSOCKET_ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"
-).split(",")
+CORS_ALLOWED_ORIGINS = [x.strip() for x in os.environ.get(
+    "CORS_ALLOWED_ORIGINS", os.environ.get("WEBSOCKET_ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
+).split(",") if x.strip()]
+CSRF_TRUSTED_ORIGINS = [x.strip() for x in os.environ.get(
+    "CSRF_TRUSTED_ORIGINS", ",".join(CORS_ALLOWED_ORIGINS)
+).split(",") if x.strip()]
+WEBSOCKET_ALLOWED_ORIGINS = CORS_ALLOWED_ORIGINS
+AUTH_LOGIN_RATE = os.environ.get("AUTH_LOGIN_RATE", "60/min")
+AUTH_REGISTER_RATE = os.environ.get("AUTH_REGISTER_RATE", "30/hour")
 WEBSOCKET_AUTH_TIMEOUT = 5
 DAPHNE_WEBSOCKET_MAX_MESSAGE_SIZE = 2048
 DAPHNE_WEBSOCKET_MAX_FRAME_SIZE = 2048
