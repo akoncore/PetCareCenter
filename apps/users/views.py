@@ -1,3 +1,6 @@
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
+from apps.core.contracts import LoginRequest, InvitationAcceptRequest, InvitationAcceptResponse
 from .throttles import LoginThrottle, RegisterThrottle
 from apps.core.pagination import ApiPagination
 import hashlib
@@ -28,6 +31,9 @@ class LoginView(APIView):
     throttle_classes = [LoginThrottle]
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(request=LoginRequest, responses=inline_serializer(name="LoginResponse", fields={
+        "token": serializers.CharField(), "user": UserSerializer(),
+    }))
     def post(self, request):
         email = request.data.get("email", "")
         password = request.data.get("password", "")
@@ -43,6 +49,7 @@ class LoginView(APIView):
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(request=None, responses={204: None})
     def post(self, request):
         Token.objects.filter(user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -89,6 +96,7 @@ class InvitationViewSet(viewsets.ModelViewSet):
         result["invitation_token"] = raw_token
         return Response(result, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=InvitationAcceptRequest, responses=InvitationAcceptResponse)
     @action(detail=False, methods=["post"])
     def accept(self, request):
         token = request.data.get("token")

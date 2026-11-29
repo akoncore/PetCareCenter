@@ -1,3 +1,5 @@
+from drf_spectacular.utils import extend_schema
+from apps.core.contracts import ReminderQuery, ReminderResponse
 from datetime import timedelta
 from django.utils import timezone
 from rest_framework import serializers
@@ -7,6 +9,7 @@ from .models import Appointment, TransportRequest
 
 
 class RemindersView(APIView):
+    @extend_schema(parameters=[ReminderQuery], responses=ReminderResponse(many=True))
     def get(self, request):
         class Query(serializers.Serializer):
             hours = serializers.IntegerField(min_value=1, max_value=8760, default=72)

@@ -267,3 +267,18 @@ Configure proxy forwarding/trust at deployment so untrusted clients cannot choos
 arbitrary forwarded IPs. DRF cache-based throttling is best-effort under concurrency.
 
 DATABASE_URL unset **or empty** selects SQLite, including the SQLite CI matrix job.
+
+### C13: OpenAPI and Postman
+
+`GET /api/schema/` serves OpenAPI; `/api/docs/` serves Swagger UI only when
+DJANGO_DEBUG=1. Custom actions, filters, error envelopes and response types are
+annotated. Regenerate checked-in artifacts with:
+
+```bash
+python manage.py spectacular --validate --fail-on-warn --file docs/openapi.yaml
+python scripts/export_postman.py
+```
+
+Import `docs/PetCareCenter.postman_collection.json`, set base_url/token and request
+variables (IDs, date, starts_at). Examples are templates, not production records.
+CI fails on OpenAPI warnings or validation errors.

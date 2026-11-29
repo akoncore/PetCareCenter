@@ -1,3 +1,5 @@
+from datetime import datetime
+from apps.core.contracts import TransportSummary
 from .availability import ensure_slot_available
 from apps.core.exceptions import SlotConflict
 from datetime import timedelta
@@ -55,7 +57,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
     clinic_name = serializers.CharField(source="clinic.name", read_only=True)
     ends_at = serializers.SerializerMethodField()
 
-    def get_ends_at(self, obj):
+    def get_ends_at(self, obj) -> datetime:
         return obj.starts_at + timedelta(minutes=obj.service.duration_minutes)
 
     def to_representation(self, instance):
@@ -183,3 +185,11 @@ class TransportSerializer(serializers.ModelSerializer):
                 return TransportRequest.objects.create(**validated_data)
         except IntegrityError:
             raise serializers.ValidationError({"appointment": "Transport request already exists."})
+
+
+class AppointmentResponseSerializer(AppointmentSerializer):
+    transport = TransportSummary(read_only=True, allow_null=True)
+    owner_name = serializers.CharField(read_only=True, required=False)
+
+    class Meta(AppointmentSerializer.Meta):
+        fields = AppointmentSerializer.Meta.fields + ["owner_name"]

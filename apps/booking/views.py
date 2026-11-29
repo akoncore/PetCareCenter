@@ -1,3 +1,7 @@
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from apps.core.contracts import CompleteRequest
+from .serializers import AppointmentResponseSerializer
+from .filters import AppointmentQuery, TransportQuery
 from .filters import filter_bookings
 from apps.core.pagination import ApiPagination
 from apps.core.exceptions import SlotConflict
@@ -57,6 +61,14 @@ class ServiceViewSet(viewsets.ModelViewSet):
         instance.save(update_fields=["is_active"])
 
 
+@extend_schema_view(
+    list=extend_schema(parameters=[AppointmentQuery], responses=AppointmentResponseSerializer(many=True)),
+    retrieve=extend_schema(responses=AppointmentResponseSerializer),
+    create=extend_schema(request=AppointmentSerializer, responses={201: AppointmentResponseSerializer}),
+    reschedule=extend_schema(request=RescheduleSerializer, responses=AppointmentResponseSerializer),
+    cancel=extend_schema(request=None, responses=AppointmentResponseSerializer),
+    complete=extend_schema(request=CompleteRequest, responses=AppointmentResponseSerializer),
+)
 class AppointmentViewSet(viewsets.ModelViewSet):
     pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]
@@ -148,6 +160,10 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(item).data)
 
 
+@extend_schema_view(
+    list=extend_schema(parameters=[TransportQuery]),
+    advance=extend_schema(request=TransportAdvanceSerializer, responses=TransportSerializer),
+)
 class TransportViewSet(viewsets.ModelViewSet):
     pagination_class = ApiPagination
     permission_classes = [permissions.IsAuthenticated]

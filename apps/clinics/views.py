@@ -1,3 +1,5 @@
+from drf_spectacular.utils import extend_schema
+from apps.core.contracts import DriverSummary, SlotQuery, SlotResponse, DashboardResponse
 from apps.core.pagination import ApiPagination
 from rest_framework import serializers
 from rest_framework.generics import get_object_or_404
@@ -56,6 +58,7 @@ class ClinicViewSet(viewsets.ModelViewSet):
             raise PermissionDenied("Clinic administrator role required.")
         serializer.save()
 
+    @extend_schema(responses=DriverSummary(many=True))
     @action(detail=True, methods=["get"])
     def drivers(self, request, pk=None):
         clinic = self.get_object()
@@ -68,6 +71,7 @@ class ClinicViewSet(viewsets.ModelViewSet):
         return Response([{"id": row.user_id, "first_name": row.user.first_name,
                           "last_name": row.user.last_name} for row in memberships])
 
+    @extend_schema(parameters=[SlotQuery], responses=SlotResponse)
     @action(detail=True, methods=["get"])
     def slots(self, request, pk=None):
         class Query(serializers.Serializer):
@@ -79,6 +83,7 @@ class ClinicViewSet(viewsets.ModelViewSet):
         service = get_object_or_404(Service, pk=query.validated_data["service"], clinic=clinic, is_active=True)
         return Response(day_slots(clinic, service, query.validated_data["date"]))
 
+    @extend_schema(responses=DashboardResponse)
     @action(detail=True, methods=["get"])
     def dashboard(self, request, pk=None):
         clinic = self.get_object()

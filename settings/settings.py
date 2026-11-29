@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_spectacular',
     'rest_framework.authtoken',
     'apps.users',
     'apps.pets',
@@ -202,6 +203,7 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "apps.core.schema.ApiSchema",
     "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.TokenAuthentication",
@@ -209,3 +211,5 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }
+
+SPECTACULAR_SETTINGS = {"TITLE": "PetCareCenter API", "VERSION": "1.0.0", "COMPONENT_SPLIT_REQUEST": True, "ENUM_NAME_OVERRIDES": {"AppointmentStatusEnum": "apps.booking.statuses.AppointmentStatus.choices", "TransportStatusEnum": "apps.booking.statuses.TransportStatus.choices"}}

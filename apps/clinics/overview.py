@@ -1,3 +1,5 @@
+from drf_spectacular.utils import extend_schema
+from apps.core.contracts import OverviewResponse
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -21,6 +23,7 @@ class OverviewQuery(serializers.Serializer):
 
 
 class OverviewView(APIView):
+    @extend_schema(parameters=[OverviewQuery], responses=OverviewResponse)
     def get(self, request):
         query = OverviewQuery(data=request.query_params)
         query.is_valid(raise_exception=True)

@@ -1,3 +1,5 @@
+from drf_spectacular.utils import extend_schema_field
+from apps.core.contracts import MembershipSummary
 from apps.clinics.models import ClinicMembership
 from django.db import IntegrityError, transaction
 from apps.core.exceptions import EmailExists
@@ -12,6 +14,7 @@ class UserSerializer(serializers.ModelSerializer):
     memberships = serializers.SerializerMethodField()
     role = serializers.SerializerMethodField()
 
+    @extend_schema_field(MembershipSummary(many=True))
     def get_memberships(self, obj):
         if not hasattr(self, "_membership_rows"):
             self._membership_rows = list(obj.clinic_memberships.filter(
@@ -20,7 +23,7 @@ class UserSerializer(serializers.ModelSerializer):
         return [{"clinic": row.clinic_id, "clinic_name": row.clinic.name, "role": row.role}
                 for row in self._membership_rows]
 
-    def get_role(self, obj):
+    def get_role(self, obj) -> str:
         if obj.is_superuser:
             return "admin"
         roles = {row["role"] for row in self.get_memberships(obj)}

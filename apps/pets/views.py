@@ -14,6 +14,8 @@ class PetViewSet(viewsets.ModelViewSet):
     serializer_class = PetSerializer
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Pet.objects.none()
         user = self.request.user
         qs = Pet.objects.select_related("owner", "clinic")
         if user.is_superuser:
