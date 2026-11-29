@@ -74,7 +74,7 @@ class ClinicViewSet(viewsets.ModelViewSet):
         upcoming = Appointment.objects.filter(
             clinic=clinic, status=Appointment.Status.BOOKED,
             starts_at__gte=timezone.now(),
-        ).order_by("starts_at")
+        ).select_related("pet", "service", "transport").order_by("starts_at")
         return Response({
             "clinic": clinic.pk,
             "active_services": Service.objects.filter(clinic=clinic, is_active=True).count(),
@@ -84,7 +84,8 @@ class ClinicViewSet(viewsets.ModelViewSet):
                 status=TransportRequest.Status.REQUESTED,
             ).count(),
             "next_appointments": [
-                {"id": a.pk, "pet": str(a.pet_id), "starts_at": a.starts_at.isoformat()}
+                {"id": a.pk, "pet": str(a.pet_id), "starts_at": a.starts_at.isoformat(),
+                 "pet_name": a.pet.name, "service_name": a.service.name, "has_transport": hasattr(a, "transport")}
                 for a in upcoming[:10]
             ],
         })

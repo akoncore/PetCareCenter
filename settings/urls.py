@@ -1,3 +1,4 @@
+from apps.clinics.overview import OverviewView
 from django.contrib import admin
 from django.urls import include, path
 from django.conf import settings
@@ -5,6 +6,7 @@ from django.conf.urls.static import static
 from apps.core.health import live, ready
 
 urlpatterns = [
+    path("api/overview/", OverviewView.as_view(), name="overview"),
     path("health/live/", live),
     path("health/ready/", ready),
     path("admin/", admin.site.urls),

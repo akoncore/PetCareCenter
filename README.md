@@ -188,3 +188,13 @@ visits outside opening hours are omitted; occupied candidates remain visible as
 sorted non-overlapping intervals such as `{"mon": [["09:00", "18:00"]]}`.
 Missing weekdays are closed. An empty object preserves unrestricted legacy hours.
 A visit may end exactly at closing; overnight opening intervals are not supported.
+
+### C6: Clinic overview
+
+`GET /api/overview/` returns `clinic`, `counters`, enriched `appointments` with
+nested transport, and `transport_queue`. Staff/admin (or superuser) only.
+Choose `clinic` when more than one is managed; optional `date_from`, `date_to`
+(inclusive UTC dates) and appointment `status` filter all sections consistently.
+The existing clinic dashboard remains available with pet/service names and
+`has_transport`. Overview joins related objects in one query rather than querying
+per appointment; queue excludes rejected/returned transport.
