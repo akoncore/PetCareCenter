@@ -1,3 +1,4 @@
+from rest_framework.generics import get_object_or_404
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from rest_framework import viewsets, permissions
@@ -16,6 +17,13 @@ class PetViewSet(viewsets.ModelViewSet):
         if user.is_superuser:
             return qs
         return qs.filter(Q(owner=user) | Q(clinic_id__in=managed_clinic_ids(user))).distinct()
+
+    def get_object(self):
+        obj = get_object_or_404(Pet, pk=self.kwargs["pk"])
+        if not self.get_queryset().filter(pk=obj.pk).exists():
+            raise PermissionDenied("You cannot access this pet.")
+        self.check_object_permissions(self.request, obj)
+        return obj
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)

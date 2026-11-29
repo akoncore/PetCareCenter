@@ -1,3 +1,4 @@
+from apps.core.exceptions import SlotConflict
 from datetime import timedelta
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -47,7 +48,7 @@ def ensure_slot_available(clinic, service, start, exclude_id=None):
         row.starts_at + timedelta(minutes=row.service.duration_minutes) > start
         for row in existing
     ):
-        raise serializers.ValidationError({"starts_at": "Slot overlaps another appointment."})
+        raise SlotConflict()
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
@@ -80,7 +81,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
                 ensure_slot_available(clinic, validated_data["service"], validated_data["starts_at"])
                 return Appointment.objects.create(**validated_data)
         except IntegrityError:
-            raise serializers.ValidationError({"starts_at": "Slot already booked."})
+            raise SlotConflict()
 
 
 class RescheduleSerializer(serializers.Serializer):

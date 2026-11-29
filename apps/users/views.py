@@ -31,7 +31,7 @@ class LoginView(APIView):
             raise ValidationError("Email and password are required.")
         user = authenticate(request, username=email.strip().lower(), password=password)
         if user is None or not user.is_active:
-            return Response({"detail": "Invalid login credentials."}, status=400)
+            raise ValidationError("Invalid login credentials.")
         token, _ = Token.objects.get_or_create(user=user)
         return Response({"token": token.key, "user": UserSerializer(user).data})
 

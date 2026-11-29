@@ -41,7 +41,7 @@ class BookingMvpTests(TestCase):
         other = self.client.post(
             "/api/appointments/", self.payload(self.slot + timedelta(minutes=15))
         )
-        self.assertEqual(other.status_code, 400)
+        self.assertEqual(other.status_code, 409)
 
     def test_booking_other_users_pet_is_rejected(self):
         self.client.force_authenticate(self.other)

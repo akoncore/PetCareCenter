@@ -30,7 +30,7 @@ Bootstrap the first clinic and its administrator in Django Admin (or create a cl
 
 Authentication endpoints:
 - `POST /api/auth/register/`
-- `POST /api/auth/login/` в†’ `{"token":"..."}`
+- `POST /api/auth/login/` РІвЂ вЂ™ `{"token":"..."}`
 - `POST /api/auth/logout/`
 - `GET/PATCH /api/auth/me/`
 
@@ -55,7 +55,7 @@ For authenticated requests: `Authorization: Token <token>`.
 | `/api/transport/` | GET, POST | View/request pickup and return |
 | `/api/transport/{id}/advance/` | POST | Approve/assign driver or update journey status |
 
-Transport status flow: `requested в†’ confirmed в†’ picked_up в†’ at_clinic в†’ returning в†’ completed` (or `requested в†’ rejected`).
+Transport status flow: `requested РІвЂ вЂ™ confirmed РІвЂ вЂ™ picked_up РІвЂ вЂ™ at_clinic РІвЂ вЂ™ returning РІвЂ вЂ™ completed` (or `requested РІвЂ вЂ™ rejected`).
 
 ## Redis cache
 
@@ -135,15 +135,27 @@ Start Redis before running tests. The suite exercises actual Redis caching and c
 
 This repo provides the **backend REST API and Django Admin**, not a React frontend. The attached Word project brief additionally expects owner/clinic web interfaces; these remain future work. Driver schedule/capacity is coordinated manually, as in the MVP specification. For production, configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, HTTPS, a durable DB such as PostgreSQL, email delivery, file upload security and appropriate logging. SQLite cannot provide PostgreSQL row-lock guarantees for concurrent overlap checks.
 
-## Решения
+## Р РµС€РµРЅРёСЏ
 
 - C1: `apps/booking/statuses.py` is the canonical status dictionary. US-04
-  “Requested” creates an appointment as `booked`; clinic confirmation is not required.
+  вЂњRequestedвЂќ creates an appointment as `booked`; clinic confirmation is not required.
 - Transport ends at `returned`. Migration 0002 maps legacy `returning` to
   `at_clinic` and legacy `completed` to `returned`. Reversing maps `at_clinic`
   to `returning` and `returned` to `completed`; the former merges two historical
   states, so an exact restoration of their original distinction requires a backup.
 - Release 3 / Post-MVP payments, tracking and pharmacy are approved scope additions
-  (C16–C18). The team owns the formal PM/sponsor Change Request signatures.
+  (C16вЂ“C18). The team owns the formal PM/sponsor Change Request signatures.
 - C17's legacy `returning` reference means `at_clinic` after C1; it does not
   introduce an additional transport status.
+
+### C2: API errors and resource privacy
+
+REST errors use `{"code": "...", "detail": "...", "fields": {"field": ["message"]}}`.
+Validation is 400; unauthenticated 401; forbidden 403; missing 404; conflicts 409;
+throttling 429. Slot conflicts on creation/rescheduling use `slot_conflict` and
+request another time. Duplicate registration uses `email_exists`.
+Existing inaccessible pet UUIDs return 403; missing UUIDs return 404. Pet lists
+remain restricted to the owner and authorized clinic personnel. Other resources
+retain 404 for inaccessible objects to avoid disclosing their existence.
+Historical migrations intentionally retain frozen status values, independently
+of the current status dictionary.

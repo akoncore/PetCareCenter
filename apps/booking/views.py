@@ -1,3 +1,4 @@
+from apps.core.exceptions import SlotConflict
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -95,7 +96,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             try:
                 item.save(update_fields=["starts_at"])
             except IntegrityError:
-                raise ValidationError({"starts_at": "Slot already booked."})
+                raise SlotConflict()
         return Response(self.get_serializer(item).data)
 
     @action(detail=True, methods=["post"])
