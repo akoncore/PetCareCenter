@@ -1,3 +1,4 @@
+from apps.pharmacy.models import Order
 from django.db import transaction
 from django.db.models import Q
 from drf_spectacular.utils import extend_schema, extend_schema_view
@@ -24,13 +25,13 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Payment.objects.all()
 
     def get_queryset(self):
-        qs = Payment.objects.select_related('appointment').prefetch_related('history', 'refunds')
+        qs = Payment.objects.select_related('appointment', 'order').prefetch_related('history', 'refunds')
         user = self.request.user
         if getattr(self, 'swagger_fake_view', False):
             return qs.none()
         if user.is_superuser:
             return qs
-        return qs.filter(Q(owner=user) | Q(appointment__clinic_id__in=managed_clinic_ids(user)))
+        return qs.filter(Q(owner=user) | Q(appointment__clinic_id__in=managed_clinic_ids(user)) | Q(order__clinic_id__in=managed_clinic_ids(user)))
 
     def get_object(self):
         item = get_object_or_404(Payment, pk=self.kwargs['pk'])
@@ -44,7 +45,9 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
         key = request.headers.get('Idempotency-Key', '').strip()
         if not key or len(key) > 128:
             raise ValidationError({'Idempotency-Key': 'Provide a key of 1 to 128 characters.'})
-        appointment = get_object_or_404(Appointment, pk=serializer.validated_data['appointment'])
+        data = serializer.validated_data
+        appointment = (get_object_or_404(Appointment, pk=data['appointment']) if 'appointment' in data
+                       else get_object_or_404(Order, pk=data['order']))
         if appointment.owner_id != request.user.pk:
             raise PermissionDenied('Only the owner may create this payment.')
         payment, created = create_payment(appointment, request.user, key, serializer.validated_data['method'])
@@ -56,7 +59,7 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
         item = self.get_object()
         with transaction.atomic():
             item = Payment.objects.select_for_update().get(pk=item.pk)
-            if not has_clinic_role(request.user, item.appointment.clinic_id, CLINIC_MANAGERS):
+            if not has_clinic_role(request.user, item.clinic_id, CLINIC_MANAGERS):
                 raise PermissionDenied('Clinic staff required.')
             if item.method != Payment.Method.ON_SITE:
                 raise ValidationError('Online payments must be confirmed by the provider.')
@@ -71,7 +74,7 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             item = Payment.objects.select_for_update().get(pk=item.pk)
-            if not has_clinic_role(request.user, item.appointment.clinic_id, [ClinicMembership.Role.ADMIN]):
+            if not has_clinic_role(request.user, item.clinic_id, [ClinicMembership.Role.ADMIN]):
                 raise PermissionDenied('Clinic administrator required.')
             refund = refund_payment(item, serializer.validated_data['amount'], request.user)
         return Response(RefundSerializer(refund).data)

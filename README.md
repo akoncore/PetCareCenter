@@ -138,13 +138,13 @@ This repo provides the **backend REST API and Django Admin**, not a React fronte
 ## Решения
 
 - C1: `apps/booking/statuses.py` is the canonical status dictionary. US-04
-  РІР‚СљRequestedРІР‚Сњ creates an appointment as `booked`; clinic confirmation is not required.
+  "Requested" creates an appointment as `booked`; clinic confirmation is not required.
 - Transport ends at `returned`. Migration 0002 maps legacy `returning` to
   `at_clinic` and legacy `completed` to `returned`. Reversing maps `at_clinic`
   to `returning` and `returned` to `completed`; the former merges two historical
   states, so an exact restoration of their original distinction requires a backup.
 - Release 3 / Post-MVP payments, tracking and pharmacy are approved scope additions
-  (C16РІР‚вЂњC18). The team owns the formal PM/sponsor Change Request signatures.
+  (C16-C18). The team owns the formal PM/sponsor Change Request signatures.
 - C17's legacy `returning` reference means `at_clinic` after C1; it does not
   introduce an additional transport status.
 
@@ -362,3 +362,34 @@ commit, with token/role and active-trip checks before each delivery. Logout, rev
 membership and completed trips prevent subsequent coordinates being delivered.
 Geodata is personal; drivers send positions only during active trips. No third-party
 geocoding/routing requests or transfer of geodata occur with the default adapters.
+
+### C18 / Release 3: Pharmacy and orders
+
+Authenticated `GET /api/products/?clinic=<id>` lists active clinic products.
+Product/category CRUD and `/api/stock/` CRUD require clinic_admin. Product deletion
+is soft to preserve historical orders. Category/stock ownership cannot be moved
+between clinics/products. Stock quantity is nonnegative at API and database levels.
+
+`POST /api/orders/`: clinic, optional pet/appointment, nonempty items
+`[{"product": 1, "quantity": 2}]`. Clinic is required for every order; a pet owned by
+the purchaser is required for prescription products. A valid unexpired prescription
+must match that exact pet, product and clinic. Note-only prescriptions are stored
+but cannot authorize purchases. `POST /api/prescriptions/` requires clinic staff/admin
+and accepts clinic, pet, optional product, staff-authored note and expires_at.
+No dosage or medical recommendations are generated.
+
+Orders reserve stock atomically at creation, fixing OrderItem unit_price and total.
+Concurrent purchases of the final unit yield one success and one 409 out_of_stock
+on PostgreSQL. Owners see only their orders; personnel see their own clinic's.
+Staff advance `/api/orders/{id}/confirm|ready|pickup/` through
+pending → confirmed → ready → picked_up. Owner or clinic personnel may cancel before
+pickup; cancellation returns stock once and refunds remaining paid amounts. Repeated
+cancellation is harmless. Fulfilment does not require prepayment (on-site payment is
+allowed). Cancelled/picked-up orders cannot resume or be edited.
+
+Payments accept **exactly one** appointment or order. `POST /api/payments/` with
+`{"order": "uuid"}` uses the same Idempotency-Key contract, clinic visibility,
+on-site marking, signed webhook and refund rules. The reserved order UUID column
+is migrated to a real foreign key without dropping its values.
+`seed_demo` now also creates two products, stock and a mock pending invoice; reruns
+never replenish stock or change existing invoices.

@@ -11,8 +11,15 @@ class StrictSerializer(serializers.Serializer):
 
 
 class PaymentCreateSerializer(StrictSerializer):
-    appointment = serializers.IntegerField(min_value=1)
+    appointment = serializers.IntegerField(min_value=1, required=False)
+    order = serializers.UUIDField(required=False)
     method = serializers.ChoiceField(choices=Payment.Method.choices, default=Payment.Method.ON_SITE)
+
+
+    def validate(self, attrs):
+        if ("appointment" in attrs) == ("order" in attrs):
+            raise serializers.ValidationError("Specify exactly one appointment or order.")
+        return attrs
 
 
 class RefundRequestSerializer(StrictSerializer):
@@ -47,7 +54,7 @@ class PaymentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Payment
-        fields = ['id', 'appointment', 'order_id', 'amount', 'currency', 'status', 'method',
+        fields = ['id', 'appointment', 'order', 'amount', 'currency', 'status', 'method',
                   'provider', 'provider_reference', 'created_at', 'paid_at', 'history', 'refunds']
         read_only_fields = fields
 

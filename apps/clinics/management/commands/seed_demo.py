@@ -60,4 +60,13 @@ class Command(BaseCommand):
             })
             if created:
                 PaymentEvent.objects.create(payment=payment, to_status=payment.status)
+            from apps.pharmacy.models import ProductCategory, Product, StockItem
+            category, _ = ProductCategory.objects.get_or_create(clinic=clinic, name="Demo supplies")
+            for sku, name, price, prescription in [("DEMO-CARE", "Demo care supply", "300", False),
+                                                    ("DEMO-RX", "Demo prescription product", "500", True)]:
+                product, _ = Product.objects.get_or_create(clinic=clinic, sku=sku, defaults={
+                    "name": name, "category": category, "price": Decimal(price),
+                    "requires_prescription": prescription,
+                })
+                StockItem.objects.get_or_create(product=product, defaults={"quantity": 10})
         self.stdout.write(self.style.SUCCESS('Demo clinic, 5 users, 2 pets and 4 services are ready.'))

@@ -8,6 +8,7 @@ from django.conf.urls.static import static
 from apps.core.health import live, ready
 
 urlpatterns = [
+    path("api/", include("apps.pharmacy.urls")),
     path("api/", include("apps.payments.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/reminders/", RemindersView.as_view(), name="reminders"),

@@ -24,24 +24,29 @@ def transition(payment, status, actor=None, event_key=None):
                                 actor=actor, event_key=event_key)
 
 
-def create_payment(appointment, owner, key, method):
-    # Lock owner first to serialize reuse of an idempotency key across appointments.
+def create_payment(target, owner, key, method):
     from apps.users.models import CustomUser
     from apps.booking.models import Appointment
+    from apps.pharmacy.models import Order
+    is_appointment = isinstance(target, Appointment)
+    target_field = "appointment" if is_appointment else "order"
     with transaction.atomic():
         CustomUser.objects.select_for_update().get(pk=owner.pk)
-        appointment = Appointment.objects.select_for_update().get(pk=appointment.pk)
+        target = type(target).objects.select_for_update().get(pk=target.pk)
         existing = Payment.objects.filter(owner=owner, idempotency_key=key).first()
         if existing:
-            if existing.appointment_id != appointment.pk or existing.method != method:
+            if getattr(existing, target_field + "_id") != target.pk or existing.method != method:
                 raise PaymentConflict()
             return existing, False
-        if appointment.status != Appointment.Status.BOOKED:
-            raise ValidationError('Appointment is not active.')
-        if Payment.objects.filter(appointment=appointment).exists():
+        if (is_appointment and target.status != Appointment.Status.BOOKED
+            or not is_appointment and target.status == Order.Status.CANCELLED):
+            raise ValidationError("Payment target is not active.")
+        target_args = {target_field: target}
+        if Payment.objects.filter(**target_args).exists():
             raise PaymentConflict()
-        payment = Payment.objects.create(appointment=appointment, owner=owner,
-            amount=appointment.price_snapshot, method=method, provider=settings.PAYMENT_PROVIDER, idempotency_key=key)
+        payment = Payment.objects.create(**target_args, owner=owner,
+            amount=target.price_snapshot if is_appointment else target.total_amount,
+            method=method, provider=settings.PAYMENT_PROVIDER, idempotency_key=key)
         if method == Payment.Method.ONLINE:
             checkout = get_provider(payment.provider).create_checkout(payment)
             payment.provider_reference = checkout['provider_reference']
@@ -70,8 +75,8 @@ def refund_payment(payment, amount, actor):
     return refund
 
 
-def cancel_payment(appointment, actor):
-    payment = Payment.objects.select_for_update().filter(appointment=appointment).first()
+def cancel_target_payment(actor, **target):
+    payment = Payment.objects.select_for_update().filter(**target).first()
     if payment is None:
         return
     if payment.status == Payment.Status.PAID:
@@ -83,3 +88,11 @@ def cancel_payment(appointment, actor):
             transition(payment, Payment.Status.REFUNDED, actor)
     elif payment.status == Payment.Status.PENDING:
         transition(payment, Payment.Status.CANCELLED, actor)
+
+
+def cancel_payment(appointment, actor):
+    cancel_target_payment(actor, appointment=appointment)
+
+
+def cancel_order_payment(order, actor):
+    cancel_target_payment(actor, order=order)

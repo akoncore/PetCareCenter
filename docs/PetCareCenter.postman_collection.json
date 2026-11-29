@@ -510,6 +510,97 @@
       }
     },
     {
+      "name": "orders_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/orders/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "orders"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "orders_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"items\": [\n    {\n      \"product\": 1,\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "orders_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/orders/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "orders_cancel_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/{{id}}/cancel/",
+        "header": []
+      }
+    },
+    {
+      "name": "orders_confirm_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/{{id}}/confirm/",
+        "header": []
+      }
+    },
+    {
+      "name": "orders_pickup_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/{{id}}/pickup/",
+        "header": []
+      }
+    },
+    {
+      "name": "orders_ready_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/orders/{{id}}/ready/",
+        "header": []
+      }
+    },
+    {
       "name": "overview_retrieve",
       "request": {
         "method": "GET",
@@ -590,7 +681,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"appointment\": 1\n}",
+          "raw": "{}",
           "options": {
             "raw": {
               "language": "json"
@@ -771,6 +862,292 @@
       }
     },
     {
+      "name": "prescriptions_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/prescriptions/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "prescriptions"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "prescriptions_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/prescriptions/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"pet\": \"{{pet_id}}\",\n  \"expires_at\": \"{{starts_at}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "prescriptions_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/prescriptions/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "product_categories_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/product-categories/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "product-categories"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "product_categories_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/product-categories/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "product_categories_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/product-categories/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "product_categories_update",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/product-categories/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "product_categories_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/product-categories/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "product_categories_destroy",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/product-categories/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "products_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/products/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "clinic",
+              "value": "{{clinic}}",
+              "disabled": true
+            },
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "products_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/products/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\",\n  \"sku\": \"example\",\n  \"price\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "products_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/products/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "products_update",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/products/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinic\": 1,\n  \"name\": \"example\",\n  \"sku\": \"example\",\n  \"price\": \"example\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "products_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/products/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "products_destroy",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/products/{{id}}/",
+        "header": []
+      }
+    },
+    {
       "name": "reminders_list",
       "request": {
         "method": "GET",
@@ -909,6 +1286,117 @@
       "request": {
         "method": "DELETE",
         "url": "{{base_url}}/api/services/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "stock_list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/stock/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "stock"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}",
+              "disabled": true
+            },
+            {
+              "key": "page_size",
+              "value": "{{page_size}}",
+              "disabled": true
+            }
+          ]
+        },
+        "header": []
+      }
+    },
+    {
+      "name": "stock_create",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/stock/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product\": 1,\n  \"quantity\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stock_retrieve",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/stock/{{id}}/",
+        "header": []
+      }
+    },
+    {
+      "name": "stock_update",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/stock/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product\": 1,\n  \"quantity\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stock_partial_update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/api/stock/{{id}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stock_destroy",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/stock/{{id}}/",
         "header": []
       }
     },

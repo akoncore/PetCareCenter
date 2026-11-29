@@ -20,7 +20,7 @@ class Payment(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     appointment = models.OneToOneField('booking.Appointment', null=True, blank=True,
                                      on_delete=models.PROTECT, related_name='payment')
-    order_id = models.UUIDField(null=True, blank=True, unique=True)
+    order = models.OneToOneField("pharmacy.Order", null=True, blank=True, on_delete=models.PROTECT, related_name="payment")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=3, default='KZT')
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
@@ -31,10 +31,14 @@ class Payment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     paid_at = models.DateTimeField(null=True, blank=True)
 
+    @property
+    def clinic_id(self):
+        return self.appointment.clinic_id if self.appointment_id else self.order.clinic_id
+
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=(Q(appointment__isnull=False, order_id__isnull=True)
-                                             | Q(appointment__isnull=True, order_id__isnull=False)), name='payment_exactly_one_target'),
+            models.CheckConstraint(condition=(Q(appointment__isnull=False, order__isnull=True)
+                                             | Q(appointment__isnull=True, order__isnull=False)), name='payment_exactly_one_target'),
             models.CheckConstraint(condition=Q(amount__gte=0), name='payment_nonnegative_amount'),
             models.UniqueConstraint(fields=['owner', 'idempotency_key'], name='payment_owner_idempotency'),
         ]
