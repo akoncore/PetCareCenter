@@ -60,6 +60,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
     service_name = serializers.CharField(source="service.name", read_only=True)
     service_duration_minutes = serializers.IntegerField(source="service.duration_minutes", read_only=True)
     clinic_name = serializers.CharField(source="clinic.name", read_only=True)
+    clinic_address = serializers.CharField(source="clinic.address", read_only=True)
     ends_at = serializers.SerializerMethodField()
     payment_status = serializers.CharField(read_only=True)
 
@@ -83,7 +84,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
         validators = []  # Slot conflicts are checked under the clinic lock and return 409.
         fields = ["id", "clinic", "owner", "pet", "service",
                   "starts_at", "status", "created_at", "payment_status", "transport",
-                  "pet_name", "service_name", "service_duration_minutes", "clinic_name", "ends_at"]
+                  "pet_name", "service_name", "service_duration_minutes", "clinic_name", "clinic_address", "ends_at"]
         read_only_fields = ["id", "owner", "status", "created_at", "payment_status"]
 
     def validate(self, attrs):
@@ -147,6 +148,8 @@ class TransportAdvanceSerializer(serializers.Serializer):
 
 class TransportSerializer(serializers.ModelSerializer):
     pet_name = serializers.CharField(source="appointment.pet.name", read_only=True)
+    clinic_address = serializers.CharField(source="appointment.clinic.address", read_only=True)
+    contact_phone = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
     starts_at = serializers.DateTimeField(source="appointment.starts_at", read_only=True)
 
     pickup_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False, allow_null=True)
@@ -179,7 +182,7 @@ class TransportSerializer(serializers.ModelSerializer):
     class Meta:
         model = TransportRequest
         fields = [
-            "id", "appointment", "pet_name", "starts_at", "pickup_address", "contact_phone",
+            "id", "appointment", "pet_name", "starts_at", "clinic_address", "pickup_address", "contact_phone",
             "handling_notes", "status", "assigned_driver", "updated_at",
             "return_address", "staff_notes", "rejection_reason", "history",
             "pickup_latitude", "pickup_longitude", "return_latitude", "return_longitude",

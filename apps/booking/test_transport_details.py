@@ -18,7 +18,7 @@ class TransportDetailsTests(TestCase):
         cls.owner = CustomUser.objects.create(email="owner@details.test")
         cls.admin = CustomUser.objects.create(email="admin@details.test")
         cls.driver = CustomUser.objects.create(email="driver@details.test")
-        clinic = Clinic.objects.create(name="Details", email="clinic@details.test")
+        clinic = Clinic.objects.create(name="Details", email="clinic@details.test", address="10 Clinic St")
         for user, role in [(cls.admin, ClinicMembership.Role.ADMIN), (cls.driver, ClinicMembership.Role.TRANSPORT)]:
             ClinicMembership.objects.create(user=user, clinic=clinic, role=role)
         pet = Pet.objects.create(owner=cls.owner, name="Luna", species="cat")
@@ -42,6 +42,21 @@ class TransportDetailsTests(TestCase):
         self.assertEqual(response.data['pet_name'], 'Luna')
         self.assertIsNotNone(response.data['starts_at'])
         return TransportRequest.objects.get(pk=response.data['id'])
+
+    def test_booking_and_transport_use_the_booked_clinics_address(self):
+        appointment = self.client.get(f'/api/appointments/{self.appointment.pk}/')
+        self.assertEqual(appointment.status_code, 200, appointment.data)
+        self.assertEqual(appointment.data['clinic_address'], '10 Clinic St')
+
+        response = self.client.post('/api/transport/', {
+            'appointment': self.appointment.pk,
+            'pickup_address': 'Example 1',
+            'clinic_address': 'Ignored address',
+        })
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['clinic_address'], '10 Clinic St')
+        self.assertEqual(response.data['return_address'], 'Example 1')
+        self.assertEqual(response.data['contact_phone'], '')
 
     def test_owner_transport_list_identifies_appointment(self):
         item = self.create_transport()
