@@ -1,11 +1,14 @@
 from datetime import timedelta
+from types import SimpleNamespace
 from django.test import TestCase
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 from apps.clinics.models import Clinic, ClinicMembership
 from apps.pets.models import Pet
 from apps.users.models import CustomUser
 from .models import Appointment, Service, TransportRequest
+from .serializers import TransportSerializer
 from .statuses import TransportStatus as S
 
 
@@ -36,7 +39,37 @@ class TransportDetailsTests(TestCase):
         })
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data['return_address'], 'Example 1')
+        self.assertEqual(response.data['pet_name'], 'Luna')
+        self.assertIsNotNone(response.data['starts_at'])
         return TransportRequest.objects.get(pk=response.data['id'])
+
+    def test_owner_transport_list_identifies_appointment(self):
+        item = self.create_transport()
+        self.client.force_authenticate(self.owner)
+        response = self.client.get('/api/transport/')
+        self.assertEqual(response.status_code, 200)
+        data = response.data['results'][0]
+        self.assertEqual(data['id'], item.pk)
+        self.assertEqual(data['pet_name'], 'Luna')
+        self.assertIsNotNone(data['starts_at'])
+
+    def test_transport_cannot_be_created_after_appointment_is_cancelled(self):
+        serializer = TransportSerializer(
+            data={
+                'appointment': self.appointment.pk,
+                'pickup_address': 'Example 1',
+                'contact_phone': '+77000000000',
+            },
+            context={'request': SimpleNamespace(user=self.owner)},
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        response = self.client.post(f'/api/appointments/{self.appointment.pk}/cancel/')
+        self.assertEqual(response.status_code, 200, response.data)
+
+        with self.assertRaises(ValidationError) as error:
+            serializer.save()
+        self.assertEqual(error.exception.detail['appointment'], 'Appointment is not active.')
+        self.assertFalse(TransportRequest.objects.filter(appointment=self.appointment).exists())
 
     def test_pickup_address_required(self):
         response = self.client.post('/api/transport/', {

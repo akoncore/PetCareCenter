@@ -146,6 +146,9 @@ class TransportAdvanceSerializer(serializers.Serializer):
 
 
 class TransportSerializer(serializers.ModelSerializer):
+    pet_name = serializers.CharField(source="appointment.pet.name", read_only=True)
+    starts_at = serializers.DateTimeField(source="appointment.starts_at", read_only=True)
+
     pickup_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False, allow_null=True)
     pickup_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-180, max_value=180, required=False, allow_null=True)
     return_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False, allow_null=True)
@@ -176,7 +179,7 @@ class TransportSerializer(serializers.ModelSerializer):
     class Meta:
         model = TransportRequest
         fields = [
-            "id", "appointment", "pickup_address", "contact_phone",
+            "id", "appointment", "pet_name", "starts_at", "pickup_address", "contact_phone",
             "handling_notes", "status", "assigned_driver", "updated_at",
             "return_address", "staff_notes", "rejection_reason", "history",
             "pickup_latitude", "pickup_longitude", "return_latitude", "return_longitude",
@@ -195,6 +198,12 @@ class TransportSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         try:
             with transaction.atomic():
+                appointment = Appointment.objects.select_for_update().filter(
+                    pk=validated_data["appointment"].pk
+                ).first()
+                if appointment is None or appointment.status != Appointment.Status.BOOKED:
+                    raise serializers.ValidationError({"appointment": "Appointment is not active."})
+                validated_data["appointment"] = appointment
                 return TransportRequest.objects.create(**validated_data)
         except IntegrityError:
             raise serializers.ValidationError({"appointment": "Transport request already exists."})
