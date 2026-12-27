@@ -14,6 +14,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+import sys
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -228,5 +229,9 @@ LOCATION_RATE = os.environ.get("LOCATION_RATE", "20/min")
 LOCATION_RETENTION_DAYS = int(os.environ.get("LOCATION_RETENTION_DAYS", "30"))
 ROUTER_PROVIDER = os.environ.get("ROUTER_PROVIDER", "mock")
 
-# Temporary self-service enrollment for staff and drivers.
-OPEN_TEAM_REGISTRATION = DEBUG and os.getenv("OPEN_TEAM_REGISTRATION", "0") == "1"
+# Development signups are limited to the fictional seed_demo clinic.
+# Only an explicit opt-in on a test database may use its first active clinic.
+_team_default = "demo" if sys.argv[1:2] == ["runserver"] or DEBUG else "0"
+_team_mode = os.getenv("OPEN_TEAM_REGISTRATION", _team_default)
+OPEN_TEAM_REGISTRATION = _team_mode in {"demo", "1"}
+TEAM_DEMO_ONLY = _team_mode == "demo"
