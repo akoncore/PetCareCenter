@@ -227,3 +227,6 @@ HALYK_CLIENT_SECRET = os.environ.get("HALYK_CLIENT_SECRET", "")
 LOCATION_RATE = os.environ.get("LOCATION_RATE", "20/min")
 LOCATION_RETENTION_DAYS = int(os.environ.get("LOCATION_RETENTION_DAYS", "30"))
 ROUTER_PROVIDER = os.environ.get("ROUTER_PROVIDER", "mock")
+
+# Temporary self-service enrollment for staff and drivers.
+OPEN_TEAM_REGISTRATION = os.getenv("OPEN_TEAM_REGISTRATION", "1") == "1"

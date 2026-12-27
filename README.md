@@ -413,3 +413,13 @@ card storage/processing, social login, MFA and medical advice generation remain
 outside this backend delivery. SQLite race tests are skipped; PostgreSQL CI checks
 slot, payment and stock races. Real provider network failures need provider-specific
 idempotent reconciliation before enabling a production adapter.
+
+## Temporary team registration
+
+With `OPEN_TEAM_REGISTRATION=1` (default), anyone can register with
+`team_role` set to `clinic_staff` or `clinic_transport` at
+`POST /api/auth/register/`. The account immediately joins the first active
+clinic ordered by name and ID. Omit this field for a pet owner.
+Set `OPEN_TEAM_REGISTRATION=0` and restart the service to require invitations
+for new team registrations. Review existing memberships separately.
+Use open registration only with test data. Staff can see clinic records.

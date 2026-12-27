@@ -1,6 +1,7 @@
+from django.conf import settings
 from drf_spectacular.utils import extend_schema_field
 from apps.core.contracts import MembershipSummary
-from apps.clinics.models import ClinicMembership
+from apps.clinics.models import Clinic, ClinicMembership
 from django.db import IntegrityError, transaction
 from apps.core.exceptions import EmailExists
 from django.contrib.auth import get_user_model, password_validation
@@ -42,13 +43,22 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class RegistrationSerializer(serializers.ModelSerializer):
+    team_role = serializers.ChoiceField(
+        choices=[ClinicMembership.Role.STAFF, ClinicMembership.Role.TRANSPORT],
+        write_only=True, required=False,
+    )
     email = serializers.EmailField(max_length=100)
     password = serializers.CharField(write_only=True, style={"input_type": "password"}, min_length=8)
 
     class Meta:
         model = User
-        fields = ["id", "email", "first_name", "last_name", "password"]
+        fields = ["id", "email", "first_name", "last_name", "team_role", "password"]
         read_only_fields = ["id"]
+
+    def validate_team_role(self, value):
+        if not settings.OPEN_TEAM_REGISTRATION:
+            raise serializers.ValidationError("Team registration requires an invitation.")
+        return value
 
     def validate_email(self, value):
         value = value.strip().lower()
@@ -63,7 +73,14 @@ class RegistrationSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         try:
             with transaction.atomic():
-                return User.objects.create_user(**validated_data)
+                role = validated_data.pop("team_role", None)
+                user = User.objects.create_user(**validated_data)
+                if role:
+                    clinic = Clinic.objects.filter(is_active=True).order_by("name", "pk").first()
+                    if clinic is None:
+                        raise serializers.ValidationError({"team_role": "No active clinic is available."})
+                    ClinicMembership.objects.create(user=user, clinic=clinic, role=role)
+                return user
         except IntegrityError:
             if User.objects.filter(email__iexact=validated_data["email"]).exists():
                 raise EmailExists()
