@@ -3,7 +3,7 @@ from apps.clinics.models import Clinic
 from django.contrib.auth import get_user_model
 
 
-@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
+@override_settings(OPEN_TEAM_REGISTRATION=True, CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
 class TeamRegistrationTests(TestCase):
     def signup(self, role):
         data = dict(email=f"{role}@example.test", first_name="Alex", last_name="Test",

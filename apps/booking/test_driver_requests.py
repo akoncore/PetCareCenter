@@ -139,3 +139,9 @@ class DirectDriverTests(TestCase):
         Appointment.objects.update(status="cancelled")
         self.assertEqual(self.client.post(url, {"status": "confirmed"}).status_code, 400)
         self.assertEqual(TransportRequest.objects.get().status, "requested")
+
+    def test_incomplete_driver_cannot_be_selected(self):
+        self.configure()
+        CustomUser.objects.filter(pk=self.driver.pk).update(last_name="")
+        self.assertEqual(self.client.get(self.directory).data, [])
+        self.assertEqual(self.client.post("/api/transport/", self.payload).status_code, 400)

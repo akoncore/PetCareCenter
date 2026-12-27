@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetCare Center · Перевозки</title>
+<style>
+body{margin:auto;max-width:960px;padding:1rem;background:#eff6f4;color:#153c39;font:16px/1.5 system-ui}
+header,nav,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}
+form,article,details{background:white;border-radius:18px;padding:20px;margin:16px 0}
+input,select,button{box-sizing:border-box;padding:10px;border:1px solid #abc9c5;border-radius:9px;font:inherit;max-width:100%}
+input:not([type=checkbox]),select{width:100%}
+label{display:block;margin:12px 0}
+button{cursor:pointer;background:#11675e;color:white}
+button:disabled{opacity:.55;cursor:default}
+summary{cursor:pointer;font-weight:bold}
+#notice:not(:empty){background:#ffe7ae;padding:14px;position:sticky;top:0;border-radius:12px;z-index:1}
+#auth{max-width:430px;margin:6vh auto}
+</style>
+<header><h2>PetCare Center</h2><button hidden id="exit">Выйти</button></header>
+<div role="status" id="notice"></div>
+<form id="auth">
+<h1>Личный кабинет</h1>
+<label>Почта<input name="email" type="email" required></label>
+<label>Пароль<input name="password" type="password" required></label>
+<label><input type="checkbox" id="signup"> Создать аккаунт</label>
+<fieldset hidden disabled id="registration">
+<label>Имя<input required name="first_name"></label>
+<label>Фамилия<input required name="last_name"></label>
+<label>Роль<select name="team_role"><option value="">Владелец</option><option value="clinic_staff">Сотрудник клиники</option><option value="clinic_transport">Водитель</option></select></label>
+</fieldset>
+<button>Продолжить</button>
+</form>
+<main hidden>
+<h1 id="title"></h1>
+<section id="controls"></section>
+<nav id="tabs"></nav>
+<section id="trips"></section>
+</main>
+<script type="module">
+const $ = selector => document.querySelector(selector)
+const notify = message => $('#notice').textContent = message
+const fields = form => Object.fromEntries(new FormData(form))
+const date = iso => new Date(iso).toLocaleString('ru-RU')
+let token, role, tab = 0, current = [], revision = 0
+async function api(path, body, method = body ? 'POST' : 'GET') {
+  const response = await fetch('/api/' + path, {
+    method, headers: {'Content-Type':'application/json', ...(token ? {Authorization:'Token '+token} : {})},
+    body: JSON.stringify(body)
+  })
+  if (response.status === 204) return
+  const data = await response.json()
+  if (!response.ok) throw Error(JSON.stringify(data))
+  return data
+}
+async function all(path) {
+  const rows = []
+  for (let page=1; ; page++) {
+    const data = await api(path+'?page='+page)
+    if (Array.isArray(data)) return data
+    rows.push(...data.results)
+    if (!data.next) return rows
+  }
+}
+function guard(fn) {
+  return async event => {
+    event?.preventDefault()
+    const button = event?.submitter || event?.currentTarget
+    if (button instanceof HTMLButtonElement) button.disabled = true
+    try { await fn(event) } catch (error) { notify(error.message) }
+    finally { if (button instanceof HTMLButtonElement) button.disabled = false }
+  }
+}
+function action(parent, label, fn) {
+  const button = document.createElement('button')
+  button.textContent = label
+  button.onclick = guard(fn)
+  parent.append(button)
+}
+$('#signup').onchange = e => {
+  $('#registration').hidden = $('#registration').disabled = !e.target.checked
+}
+$('#exit').onclick = async () => {
+  try { await api('auth/logout/', {}) } finally { location.reload() }
+}
+$('#auth').onsubmit = guard(async () => {
+  const data = fields($('#auth'))
+  if (!data.team_role) delete data.team_role
+  if ($('#signup').checked) await api('auth/register/', data)
+  const login = await api('auth/login/', {email:data.email,password:data.password})
+  token = login.token
+  role = login.user.role
+  $('#auth').reset()
+  $('#auth').hidden = true
+  $('main').hidden = $('#exit').hidden = false
+  notify('')
+  $('#title').textContent = {driver:'Кабинет водителя',owner:'Мои поездки'}[role] || 'Клиника'
+  if (role === 'driver') {
+    ;['Новые заявки','Активные поездки','История'].forEach((label,i) =>
+      action($('#tabs'),label,()=>{tab=i; render()}))
+    await profile()
+  } else if (role === 'owner') await booking()
+  else for (const a of await all('appointments/')) {
+    const p = document.createElement('p')
+    p.textContent = [a.pet_name,a.service_name,date(a.starts_at),a.status].join(' · ')
+    $('#controls').append(p)
+  }
+  await refresh()
+  setInterval(guard(refresh), 4000)
+})
+async function profile() {
+  const data = await api('auth/driver-profile/')
+  $('#controls').innerHTML = `<details><summary>Профиль водителя</summary><form>
+    <label>Имя<input name="first_name" required></label>
+    <label>Фамилия<input name="last_name" required></label>
+    <label>Телефон<input name="phone" required></label>
+    <label>Марка и модель<input name="vehicle_model" required></label>
+    <label>Цвет<input name="vehicle_color" required></label>
+    <label>Госномер<input name="license_plate" required></label>
+    <label><input type="checkbox" name="accepting_requests"> Принимать новые заявки</label>
+    <button>Сохранить</button></form></details>`
+  $('details').open = !data.vehicle_model
+  const form = $('#controls form')
+  for (const input of form.querySelectorAll('input')) {
+    if (input.type === 'checkbox') input.checked = data[input.name]
+    else input.value = data[input.name] || ''
+  }
+  form.onsubmit = guard(async () => {
+    await api('auth/driver-profile/', {...fields(form),accepting_requests:form.accepting_requests.checked},'PATCH')
+    notify('Профиль сохранён')
+    $('details').open = false
+  })
+}
+async function booking() {
+  const [appointments,clinics,services,pets] = await Promise.all(
+    ['appointments/','clinics/','services/','pets/'].map(all))
+  $('#controls').innerHTML = `<form>
+    <label>Запись<select name="appointment"><option value="">Новая запись</option></select></label>
+    <fieldset id="visit">
+      <label>Клиника<select name="clinic" required></select></label>
+      <label>Питомец<select name="pet" required></select></label>
+      <label>Услуга<select name="service" required></select></label>
+      <label>Дата<input type="date" name="day" required></label>
+      <label>Время<select name="starts_at" required></select></label>
+      <label><input type="checkbox" id="ride"> Добавить перевозку</label>
+    </fieldset>
+    <fieldset id="route" hidden disabled>
+      <label>Какого водителя вы хотите выбрать?<select name="driver_id" required></select></label>
+      <span id="availability"></span><button id="reload" type="button">Обновить</button>
+      <label>Адрес подачи<input required name="pickup_address"></label>
+      <label>Адрес возврата<input required name="return_address"></label>
+      <label>Телефон владельца<input required name="contact_phone"></label>
+      <label>Комментарий<input name="handling_notes"></label>
+    </fieldset>
+    <button>Отправить</button></form>`
+  const form = $('#controls form')
+  const f = form.elements
+  for (const a of appointments) if (!a.transport && a.status==='booked' && Date.parse(a.starts_at)>Date.now())
+    f.appointment.add(new Option(a.pet_name+' · '+a.clinic_name+' · '+date(a.starts_at),a.id))
+  for (const c of clinics) f.clinic.add(new Option(c.name,c.id))
+  for (const p of pets) f.pet.add(new Option(p.name,p.id))
+  let directoryVersion=0, slotVersion=0
+  const drivers = guard(async () => {
+    const version=++directoryVersion
+    const existing=appointments.find(a=>a.id===Number(f.appointment.value))
+    $('#visit').disabled=$('#visit').hidden=!!existing
+    $('#route').disabled=$('#route').hidden=!existing && !$('#ride').checked
+    f.driver_id.replaceChildren(new Option('Выберите водителя',''))
+    if ($('#route').hidden) return
+    $('#availability').textContent='Загрузка…'
+    const id=existing?.clinic || f.clinic.value
+    const rows=id ? await api('clinics/'+id+'/transport-drivers/') : []
+    if(version!==directoryVersion) return
+    $('#availability').textContent=rows.length?'':'Нет доступных водителей'
+    for (const d of rows) f.driver_id.add(new Option(description(d),d.id))
+  })
+  const slots=guard(async()=>{
+    const version=++slotVersion
+    f.starts_at.replaceChildren()
+    if (!f.day.value || !f.service.value) return
+    const data=await api('clinics/'+f.clinic.value+'/slots/?service='+f.service.value+'&date='+f.day.value)
+    if(version!==slotVersion) return
+    for(const s of data.slots) f.starts_at.add(new Option(date(s.starts_at),s.starts_at))
+    if(!data.slots.length) notify('Нет свободного времени')
+  })
+  f.day.onchange=f.service.onchange=slots
+  f.clinic.onchange=()=>{
+    f.service.replaceChildren()
+    for(const s of services) if(s.clinic===Number(f.clinic.value))
+      f.service.add(new Option(s.name,s.id))
+    slots()
+    drivers()
+  }
+  f.clinic.onchange()
+  $('#reload').onclick=f.appointment.onchange=$('#ride').onchange=drivers
+  form.onsubmit=guard(async()=>{
+    const {appointment,clinic,pet,service,starts_at,day,...transport}=fields(form)
+    if(appointment) await api('transport/',{appointment,...transport})
+    else await api('appointments/',{clinic,pet,service,starts_at,...(transport.driver_id?{transport}:{})})
+    notify(transport.driver_id?'Ожидаем ответа водителя':'Запись создана')
+    await refresh()
+    await booking()
+  })
+}
+function description(d) {
+  return [d.first_name,d.last_name,d.vehicle_model,d.vehicle_color,d.phone,d.license_plate].filter(Boolean).join(' · ')
+}
+const stages=['requested','confirmed','picked_up','at_clinic','returned','rejected']
+const labels=['Ожидаем ответа водителя','Заявка на перевозку принята','Забрал питомца','Доставил в клинику','Вернул домой','Отклонено']
+async function refresh() {
+  const version=++revision
+  const rows=await all('transport/')
+  if(version!==revision) return
+  if(role==='owner' && rows.some(t=>t.driver?.license_plate && current.some(old=>old.id===t.id && old.status==='requested')))
+    notify(labels[1])
+  if(JSON.stringify(rows)===JSON.stringify(current) && $('#trips').childElementCount) return
+  current=rows
+  render()
+}
+function render(){
+  const list=$('#trips')
+  list.replaceChildren()
+  for(const t of current){
+    const i=stages.indexOf(t.status)
+    if(role==='driver' && tab!==(i===0?0:i<4?1:2)) continue
+    const card=document.createElement('article')
+    list.append(card)
+    const heading=document.createElement('strong')
+    heading.textContent=t.pet_name+' · '+date(t.starts_at)
+    card.append(heading)
+    const status=i===0 && !t.assigned_driver?'На рассмотрении клиники':labels[i]
+    for(const line of [status,t.rejection_reason,'Подача: '+t.pickup_address,'Клиника: '+t.clinic_address,
+      'Возврат: '+t.return_address,t.contact_phone,t.handling_notes,t.driver && description(t.driver)]) {
+      if(!line) continue
+      const p=document.createElement('div')
+      p.textContent=line
+      card.append(p)
+    }
+    if(role!=='driver'||i>=4) continue
+    const advance=async body=>{
+      await api('transport/'+t.id+'/advance/',body)
+      tab=['returned','rejected'].includes(body.status)?2:1
+      await refresh()
+    }
+    action(card,i===0?'Принять':labels[i+1],()=>advance({status:stages[i+1]}))
+    if(!i) action(card,'Отклонить',()=>{
+      const reason=prompt('Причина отказа')?.trim()
+      if(reason) return advance({status:'rejected',rejection_reason:reason})
+      notify('Укажите причину отказа')
+    })
+  }
+  if(!list.childElementCount) list.textContent='Нет заявок'
+  $('#tabs').querySelectorAll('button').forEach((button,i)=>button.disabled=i===tab)
+}
+</script>
+</html>

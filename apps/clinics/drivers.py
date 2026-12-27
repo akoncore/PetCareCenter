@@ -1,5 +1,6 @@
 """A driver publishes one vehicle across their active clinic memberships."""
 from django.db import transaction
+from django.db.models import Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers
 from rest_framework.exceptions import PermissionDenied
@@ -21,7 +22,10 @@ def available_drivers(clinic_id, owner_id):
     return DriverProfile.objects.filter(
         user_id__in=active_drivers().filter(clinic_id=clinic_id).values("user_id"),
         accepting_requests=True,
-    ).exclude(user_id=owner_id).select_related("user").order_by(
+    ).exclude(
+        Q(user_id=owner_id) | Q(user__first_name="") | Q(user__last_name="") |
+        Q(vehicle_model="") | Q(vehicle_color="") | Q(license_plate="") | Q(phone="")
+    ).select_related("user").order_by(
         "user__first_name", "user__last_name", "user_id"
     )
 

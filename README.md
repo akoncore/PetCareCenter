@@ -134,7 +134,7 @@ python manage.py test apps.users apps.clinics apps.pets apps.booking apps.core
 
 Start Redis before running tests. The suite exercises actual Redis caching and channel delivery, transaction rollback/commit behavior, permission revocation, broker failure handling, HTTP logging and readiness. CI starts its own Redis service and uses Redis databases 14/15. Run tests only against a disposable development/test Redis instance.
 
-This repo provides the **backend REST API and Django Admin**, not a React frontend. The attached Word project brief additionally expects owner/clinic web interfaces; these remain future work. Driver schedule/capacity is coordinated manually, as in the MVP specification. For production, configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, HTTPS, a durable DB such as PostgreSQL, email delivery, file upload security and appropriate logging. SQLite cannot provide PostgreSQL row-lock guarantees for concurrent overlap checks.
+The transport portal at `/` is served from `src/` by Django. For production, configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, HTTPS, a durable DB such as PostgreSQL, email delivery, file upload security and appropriate logging. SQLite cannot provide PostgreSQL row-lock guarantees for concurrent overlap checks.
 
 ## Решения
 
@@ -416,7 +416,7 @@ idempotent reconciliation before enabling a production adapter.
 
 ## Temporary team registration
 
-With `OPEN_TEAM_REGISTRATION=1` (default), anyone can register with
+With both `DJANGO_DEBUG=1` and `OPEN_TEAM_REGISTRATION=1` (disabled by default), anyone can register with
 `team_role` set to `clinic_staff` or `clinic_transport` at
 `POST /api/auth/register/`. The account immediately joins the first active
 clinic ordered by name and ID. Omit this field for a pet owner.

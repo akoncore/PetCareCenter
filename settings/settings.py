@@ -74,7 +74,7 @@ ROOT_URLCONF = 'settings.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / "src"],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -229,4 +229,4 @@ LOCATION_RETENTION_DAYS = int(os.environ.get("LOCATION_RETENTION_DAYS", "30"))
 ROUTER_PROVIDER = os.environ.get("ROUTER_PROVIDER", "mock")
 
 # Temporary self-service enrollment for staff and drivers.
-OPEN_TEAM_REGISTRATION = os.getenv("OPEN_TEAM_REGISTRATION", "1") == "1"
+OPEN_TEAM_REGISTRATION = DEBUG and os.getenv("OPEN_TEAM_REGISTRATION", "0") == "1"
