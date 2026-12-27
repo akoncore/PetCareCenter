@@ -416,13 +416,22 @@ idempotent reconciliation before enabling a production adapter.
 
 ## Temporary team registration
 
-With both `DJANGO_DEBUG=1` and `OPEN_TEAM_REGISTRATION=1` (disabled by default), anyone can register with
-`team_role` set to `clinic_staff` or `clinic_transport` at
-`POST /api/auth/register/`. The account immediately joins the first active
-clinic ordered by name and ID. Omit this field for a pet owner.
-Set `OPEN_TEAM_REGISTRATION=0` and restart the service to require invitations
-for new team registrations. Review existing memberships separately.
-Use open registration only with test data. Staff can see clinic records.
+With `python manage.py runserver` or `DJANGO_DEBUG=1`, staff and drivers can
+register and sign in immediately without a Team invitation. The default
+development mode creates or reuses **PetCare Demo** (the `seed_demo` clinic)
+and grants access only to that clinic. It never creates seed users or restores
+disabled memberships. Run `seed_demo` separately for fictional appointments.
+
+Send `team_role` as `clinic_staff` or `clinic_transport` to
+`POST /api/auth/register/`. Omit it for owners. Administrators cannot self-register.
+
+Outside development, registration for clinic roles defaults to closed.
+Set `OPEN_TEAM_REGISTRATION=0` to close it even in development, or `demo`
+to limit it to the fictional clinic. Use `OPEN_TEAM_REGISTRATION=1` **only
+on a dedicated test database** to enroll in the first active clinic ordered
+by name and ID. An empty test database starts with PetCare Demo. Anyone
+registering as staff can read that clinic's records.
+Restart the server after changing the setting.
 
 ## Direct transport requests
 

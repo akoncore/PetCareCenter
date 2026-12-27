@@ -1,6 +1,7 @@
 from django.conf import settings
 from drf_spectacular.utils import extend_schema_field
 from apps.core.contracts import MembershipSummary
+from apps.clinics.demo import demo_clinic
 from apps.clinics.models import Clinic, ClinicMembership
 from django.db import IntegrityError, transaction
 from apps.core.exceptions import EmailExists
@@ -76,8 +77,11 @@ class RegistrationSerializer(serializers.ModelSerializer):
                 role = validated_data.pop("team_role", None)
                 user = User.objects.create_user(**validated_data)
                 if role:
-                    clinic = Clinic.objects.filter(is_active=True).order_by("name", "pk").first()
-                    if clinic is None:
+                    if settings.TEAM_DEMO_ONLY or not Clinic.objects.exists():
+                        clinic = demo_clinic()
+                    else:
+                        clinic = Clinic.objects.filter(is_active=True).order_by("name", "pk").first()
+                    if clinic is None or not clinic.is_active:
                         raise serializers.ValidationError({"team_role": "No active clinic is available."})
                     ClinicMembership.objects.create(user=user, clinic=clinic, role=role)
                 return user

@@ -5,7 +5,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from apps.booking.models import Service
-from apps.clinics.models import Clinic, ClinicMembership, DriverProfile
+from apps.clinics.demo import demo_clinic
+from apps.clinics.models import ClinicMembership, DriverProfile
 from apps.pets.models import Pet
 from apps.users.models import CustomUser
 
@@ -21,11 +22,7 @@ class Command(BaseCommand):
         if not settings.DEBUG and not options['force']:
             raise CommandError('seed_demo requires DEBUG=1 or explicit --force.')
         with transaction.atomic():
-            clinic, _ = Clinic.objects.get_or_create(email='clinic@petcare.example', defaults={
-                'name': 'PetCare Demo', 'city': 'Almaty', 'address': 'Fictional Demo Street 11',
-                'phone': '+77000000000', 'timezone': 'Asia/Almaty',
-                'opening_hours': {day: [['09:00', '18:00']] for day in ['mon', 'tue', 'wed', 'thu', 'fri']},
-            })
+            clinic = demo_clinic()
             users = {}
             for name, role in [('admin', ClinicMembership.Role.ADMIN), ('staff', ClinicMembership.Role.STAFF),
                                ('driver', ClinicMembership.Role.TRANSPORT), ('owner1', None), ('owner2', None)]:
