@@ -64,6 +64,7 @@ class TransportRequest(models.Model):
     contact_phone = models.CharField(max_length=40)
     handling_notes = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.REQUESTED)
+    driver_snapshot = models.JSONField(default=dict, blank=True, editable=False)
     assigned_driver = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="transport_jobs")
     updated_at = models.DateTimeField(auto_now=True)
 

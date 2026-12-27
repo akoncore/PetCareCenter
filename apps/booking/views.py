@@ -15,6 +15,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from apps.clinics.models import ClinicMembership
+from apps.clinics.drivers import TripDriverSerializer
 from apps.clinics.access import CLINIC_MANAGERS, has_clinic_role, managed_clinic_ids
 from apps.clinics.models import Clinic
 from .models import Service, Appointment, TransportRequest, TransportStatusEvent
@@ -219,10 +220,17 @@ class TransportViewSet(viewsets.ModelViewSet):
             if next_status not in allowed.get(item.status, ()):
                 raise ValidationError({"status": "Invalid transport status transition."})
             if item.status == TransportRequest.Status.REQUESTED:
-                if not (admin or staff):
+                if item.appointment.status != Appointment.Status.BOOKED:
+                    raise ValidationError("Appointment is not active.")
+                if item.assigned_driver_id:
+                    if not driver:
+                        raise PermissionDenied("Only the selected driver can answer this request.")
+                    if data.get("assigned_driver", item.assigned_driver_id) != item.assigned_driver_id:
+                        raise ValidationError({"assigned_driver": "Cannot change the selected driver."})
+                elif not (admin or staff):
                     raise PermissionDenied("Clinic staff approval required.")
                 if next_status == TransportRequest.Status.CONFIRMED:
-                    driver_id = data.get("assigned_driver")
+                    driver_id = item.assigned_driver_id or data.get("assigned_driver")
                     if not driver_id or not ClinicMembership.objects.filter(
                         user_id=driver_id, user__is_active=True,
                         clinic=clinic, is_active=True,
@@ -230,6 +238,10 @@ class TransportViewSet(viewsets.ModelViewSet):
                     ).exists():
                         raise ValidationError({"assigned_driver": "Choose an active clinic driver."})
                     item.assigned_driver_id = driver_id
+                    # Later profile edits must not change an accepted trip's contact details.
+                    profile = getattr(item.assigned_driver, "driver_profile", None)
+                    if profile:
+                        item.driver_snapshot = dict(TripDriverSerializer(profile).data)
             elif not (driver or admin):
                 raise PermissionDenied("Assigned driver or clinic administrator required.")
             if item.appointment.status == Appointment.Status.CANCELLED:

@@ -10,6 +10,7 @@ from django.db.models import (
     BooleanField,
     DateTimeField,
     ForeignKey,
+    OneToOneField,
     CASCADE,
     TextChoices,
     UniqueConstraint
@@ -123,3 +124,12 @@ class ClinicMembership(Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.clinic.name}"
+
+
+class DriverProfile(Model):
+    user = OneToOneField(settings.AUTH_USER_MODEL, on_delete=CASCADE, related_name="driver_profile")
+    vehicle_model = CharField(max_length=80)
+    vehicle_color = CharField(max_length=40)
+    license_plate = CharField(max_length=20)
+    phone = CharField(max_length=40)
+    accepting_requests = BooleanField(default=True)

@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from apps.booking.models import Service
-from apps.clinics.models import Clinic, ClinicMembership
+from apps.clinics.models import Clinic, ClinicMembership, DriverProfile
 from apps.pets.models import Pet
 from apps.users.models import CustomUser
 
@@ -38,6 +38,10 @@ class Command(BaseCommand):
                 users[name] = user
                 if role:
                     ClinicMembership.objects.get_or_create(user=user, clinic=clinic, defaults={'role': role})
+            DriverProfile.objects.get_or_create(user=users["driver"], defaults={
+                "vehicle_model": "Toyota Camry", "vehicle_color": "White",
+                "license_plate": "DEMO 01", "phone": "+70000000000",
+            })
             for owner, name, species in [('owner1', 'Luna', 'cat'), ('owner2', 'Rex', 'dog')]:
                 Pet.objects.get_or_create(owner=users[owner], name=name, defaults={
                     'clinic': clinic, 'species': species, 'size': Pet.Size.SMALL,

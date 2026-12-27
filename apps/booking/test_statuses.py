@@ -36,8 +36,8 @@ class TransportTransitionTests(TestCase):
             (S.AT_CLINIC, S.RETURNED),
         }
         client = APIClient()
-        client.force_authenticate(self.admin)
         for before in S:
+            client.force_authenticate(self.driver if before == S.REQUESTED else self.admin)
             for after in S:
                 with self.subTest(before=before, after=after):
                     TransportRequest.objects.filter(pk=self.transport.pk).update(status=before)
