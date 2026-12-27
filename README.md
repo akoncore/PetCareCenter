@@ -423,3 +423,20 @@ clinic ordered by name and ID. Omit this field for a pet owner.
 Set `OPEN_TEAM_REGISTRATION=0` and restart the service to require invitations
 for new team registrations. Review existing memberships separately.
 Use open registration only with test data. Staff can see clinic records.
+
+## Direct transport requests
+
+Run `python manage.py migrate` before updating either client. The driver saves
+their first and last name, phone, vehicle model, color and license plate at
+`PATCH /api/auth/driver-profile/` with `accepting_requests` enabled. Turning it
+off hides the driver from new requests without cancelling existing trips.
+
+* `GET /api/clinics/{id}/transport-drivers/` lists available drivers at the
+  booked clinic with names and vehicle descriptions.
+* Send `driver_id` with `POST /api/transport/` or in the `transport` object of
+  `POST /api/appointments/`. Older clients can still send unassigned requests.
+* The chosen driver calls `POST /api/transport/{id}/advance/` with
+  `{"status":"confirmed"}` or `{"status":"rejected","rejection_reason":"..."}`.
+  Confirmation saves the driver's details for this trip. The owner can read
+  them in the transport response under `driver`. Subsequent handoffs use
+  `picked_up`, `at_clinic` and `returned`.
