@@ -1,3 +1,4 @@
+from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from apps.booking.reminders import RemindersView
 from apps.clinics.overview import OverviewView
@@ -8,6 +9,7 @@ from django.conf.urls.static import static
 from apps.core.health import live, ready
 
 urlpatterns = [
+    path("", TemplateView.as_view(template_name="transport.html")),
     path("api/", include("apps.pharmacy.urls")),
     path("api/", include("apps.payments.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
